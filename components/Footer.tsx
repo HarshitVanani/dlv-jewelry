@@ -55,10 +55,10 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-bold uppercase tracking-widest text-neutral-400 text-[10px]">The Enterprise</h4>
             <div className="flex flex-col space-y-2.5 font-medium text-neutral-600">
-              <a href="#" className="hover:text-luxury-gold transition-colors">Corporate Profile</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Technology Infrastructure</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Sustainability Metrics</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Careers at Labtech</a>
+              <a href="/#" className="hover:text-luxury-gold transition-colors">Corporate Profile</a>
+              <a href="/#" className="hover:text-luxury-gold transition-colors">Technology Infrastructure</a>
+              <a href="/#" className="hover:text-luxury-gold transition-colors">Sustainability Metrics</a>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">Careers at Labtech</a>
             </div>
           </div>
 
@@ -66,10 +66,10 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-bold uppercase tracking-widest text-neutral-400 text-[10px]">Investors Hub</h4>
             <div className="flex flex-col space-y-2.5 font-medium text-neutral-600">
-              <a href="#" className="hover:text-luxury-gold transition-colors">Financial Announcements</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Shareholding Patterns</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">BSE Stock Data</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Corporate Governance</a>
+              <a href="/investors" className="hover:text-luxury-gold transition-colors">Financial Announcements</a>
+              <a href="/investors" className="hover:text-luxury-gold transition-colors">Shareholding Patterns</a>
+              <a href="/investors" className="hover:text-luxury-gold transition-colors">BSE Stock Data</a>
+              <a href="/investors" className="hover:text-luxury-gold transition-colors">Corporate Governance</a>
             </div>
           </div>
 
@@ -77,10 +77,10 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-bold uppercase tracking-widest text-neutral-400 text-[10px]">Vault Services</h4>
             <div className="flex flex-col space-y-2.5 font-medium text-neutral-600">
-              <a href="#" className="hover:text-luxury-gold transition-colors">Live B2B Inventory</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">API Connectivity Key</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Calibrated Custom Orders</a>
-              <a href="#" className="hover:text-luxury-gold transition-colors">Vault Security Protocol</a>
+              <a href="/#inventory" className="hover:text-luxury-gold transition-colors">Live B2B Inventory</a>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">API Connectivity Key</a>
+              <a href="/custom-builder" className="hover:text-luxury-gold transition-colors">Calibrated Custom Orders</a>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">Submit Institutional Inquiry</a>
             </div>
           </div>
 
@@ -88,9 +88,15 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-bold uppercase tracking-widest text-neutral-400 text-[10px]">Global Trading Desks</h4>
             <div className="flex flex-col space-y-2 font-mono text-[11px] text-neutral-500">
-              <div><span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">Surat (HQ)</span> GMT +5:30</div>
-              <div><span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">Dubai Node</span> GMT +4:00</div>
-              <div><span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">US Logistics</span> GMT -5:00</div>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">
+                <span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">Surat (HQ)</span> GMT +5:30
+              </a>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">
+                <span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">Dubai Node</span> GMT +4:00
+              </a>
+              <a href="/inquire" className="hover:text-luxury-gold transition-colors">
+                <span className="text-luxury-dark font-sans font-bold block text-[10px] not-italic mb-0.5">US Logistics</span> GMT -5:00
+              </a>
             </div>
           </div>
 
@@ -105,8 +111,8 @@ export default function Footer() {
           </div>
 
           <div className="flex space-x-6">
-            <a href="#" className="hover:text-luxury-dark flex items-center space-x-1"><Shield className="w-3 h-3" /> <span>Privacy Registry</span></a>
-            <a href="#" className="hover:text-luxury-dark flex items-center space-x-1"><Scale className="w-3 h-3" /> <span>Statutory Disclosures</span></a>
+            <a href="/investors" className="hover:text-luxury-dark flex items-center space-x-1"><Shield className="w-3 h-3" /> <span>Privacy Registry</span></a>
+            <a href="/investors" className="hover:text-luxury-dark flex items-center space-x-1"><Scale className="w-3 h-3" /> <span>Statutory Disclosures</span></a>
           </div>
 
         </div>
