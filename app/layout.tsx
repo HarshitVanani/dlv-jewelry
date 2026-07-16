@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
-import { VaultProvider } from "@/context/VaultContext"; 
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
+import Footer from "@/components/Footer";
+import { VaultProvider } from "@/context/VaultContext";
 
 export const metadata: Metadata = {
-  title: "Dev Labtech Venture Ltd.",
-  description: "B2B Lab-Grown Diamond Enterprise Framework",
+  title: "Dev Labtech Venture | Sustainable Luxury Lab-Grown Diamonds",
+  description: "BSE Listed creators of engineering pure, ecologically safe lab-grown diamonds.",
 };
 
 export default function RootLayout({
@@ -20,11 +15,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geist.variable}`}>
-      <body className="bg-luxury-white text-luxury-dark antialiased">
+    <html lang="en" className="scroll-smooth">
+      <body className="antialiased bg-luxury-alabaster text-luxury-dark selection:bg-luxury-gold/20 selection:text-luxury-dark">
         <VaultProvider>
           <Navbar />
           {children}
+          <Footer />
         </VaultProvider>
       </body>
     </html>
