@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useInView, useScroll, useSpring, useTransform } from 'framer-motion';
 import { BadgeCheck, ExternalLink, RotateCw, ScanLine } from 'lucide-react';
-import RateTicker from './RateTicker';
 import { JOURNEY, LINKS, PROMISES, SAMPLE_REPORT, STATS, STATS_ARE_SAMPLE } from '@/lib/trust';
 
 /* ------------------------------------------------------------------ seals */
@@ -218,9 +217,6 @@ export default function TrustSection() {
             </motion.div>
           ))}
         </div>
-
-        {/* today's gold & silver rates, sliding */}
-        <RateTicker />
 
         {/* proof: certificate + hallmark */}
         <div className="mt-16 sm:mt-20">

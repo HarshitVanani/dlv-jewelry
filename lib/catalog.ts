@@ -35,10 +35,10 @@ export interface Product {
   description: string;
 }
 
-/** Sample 24KT rate (₹/g), close to the Indian market in early 2026. Live rates replace it (see lib/rates.ts). */
-export const GOLD_RATE_24K = 15800;
-/** Sample silver rate (₹/g). */
-export const SILVER_RATE = 250;
+/** Sample 24KT rate (₹/g): Ahmedabad market rate on 13 Dec 2026. Live rates replace it (see lib/rates.ts). */
+export const GOLD_RATE_24K = 12943;
+/** Sample silver rate (₹/g), mid-December 2026. */
+export const SILVER_RATE = 170;
 
 // The live rate, once /api/rates has answered (set from lib/rates.ts).
 let liveGold24: number | null = null;
