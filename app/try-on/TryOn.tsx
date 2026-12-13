@@ -25,6 +25,13 @@ const FINGER_LIST: { id: Finger; label: string }[] = [
 const modeFor = (p: Product): Mode => MODES.find((m) => m.kinds.includes(p.kind))!.id;
 
 const CAPTURE_SECONDS = 3.2;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    const t = setTimeout(() => rej(Object.assign(new Error('timeout'), { name: 'Timeout' })), ms);
+    p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
+  });
+}
 const CAPTURE_FPS = 14;
 
 export default function TryOn() {
@@ -35,6 +42,7 @@ export default function TryOn() {
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [phase, setPhase] = useState<'idle' | 'loading' | 'live' | 'photo' | 'error'>('idle');
   const [error, setError] = useState('');
+  const [step, setStep] = useState('');
   const [found, setFound] = useState(false);
   const [capturing, setCapturing] = useState(0); // 0..1 progress
   const [spin, setSpin] = useState<string[] | null>(null);
@@ -60,10 +68,17 @@ export default function TryOn() {
 
   // open on the product in the link (?p=rg-halo-round)
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('p');
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('p');
     const p = id ? PRODUCTS.find((x) => x.id === id) : undefined;
-    if (p) { setMode(modeFor(p)); setProductId(p.id); setMetal(p.metal); }
+    const m = MODES.find((x) => x.id === q.get('m'));
+    let pick = p;
+    if (!pick && m) pick = PRODUCTS.find((x) => m.kinds.includes(x.kind));
+    if (pick) { setMode(modeFor(pick)); setProductId(pick.id); setMetal(pick.metal); }
+    if (q.get('start') === '1') setAutoStart(true);
   }, []);
+  const [autoStart, setAutoStart] = useState(false);
+  useEffect(() => { if (autoStart) { setAutoStart(false); void startCamera(); } }, [autoStart, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getStage = useCallback(async () => {
     if (!stage.current) {
@@ -146,12 +161,15 @@ export default function TryOn() {
     setPhase('loading');
     stopCamera();
     try {
+      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('nocam'), { name: 'NotSupported' });
+      setStep('Waiting for camera permission…');
       const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
       stream.current = st;
       const v = video.current!;
       v.srcObject = st;
       await v.play();
-      const [s] = await Promise.all([getStage(), getTracker(modeInfo.tracker)]);
+      setStep('Loading the try-on engine… (first time takes a few seconds)');
+      const [s] = await withTimeout(Promise.all([getStage(), getTracker(modeInfo.tracker)]), 45000);
       s.setSize(v.videoWidth, v.videoHeight);
       s.setProduct(product, metal, mode);
       s.setFinger(finger);
@@ -185,7 +203,13 @@ export default function TryOn() {
       stopCamera();
       setPhase('error');
       const name = (e as Error).name;
-      setError(name === 'NotAllowedError' ? 'Camera permission was blocked. Allow the camera in your browser settings, or upload a photo instead.' : name === 'NotFoundError' ? 'No camera found on this device. You can upload a photo instead.' : 'Could not start the camera. You can upload a photo instead.');
+      setError(
+        name === 'NotAllowedError' ? 'Camera permission was blocked. Allow the camera for this site in your browser settings, or upload a photo instead.'
+        : name === 'NotFoundError' ? 'No camera found on this device. You can upload a photo instead.'
+        : name === 'Timeout' ? 'The try-on engine is taking too long to load. Check your internet connection and try again.'
+        : name === 'NotSupported' ? 'This browser cannot open the camera here. Try Chrome or Safari, or upload a photo instead.'
+        : `Could not start the try-on (${(e as Error).message || name}). Try again or upload a photo instead.`,
+      );
     }
   };
 
@@ -212,6 +236,7 @@ export default function TryOn() {
     stopCamera();
     setError('');
     setPhase('loading');
+    setStep('Reading your photo…');
     const img = new Image();
     img.src = URL.createObjectURL(file);
     await img.decode();
@@ -219,7 +244,7 @@ export default function TryOn() {
     const bg = holder.current?.querySelector('img[data-photo]') as HTMLImageElement | null;
     if (bg) bg.src = img.src;
     setPhase('photo');
-    try { await runPhoto(); } catch { setPhase('error'); setError('Could not read that photo. Try another one.'); }
+    try { await withTimeout(runPhoto(), 45000); } catch { setPhase('error'); setError('Could not read that photo. Try another one.'); }
   };
 
   const takePhoto = () => {
@@ -295,14 +320,14 @@ export default function TryOn() {
 
             {phase === 'loading' && (
               <div className="absolute inset-0 grid place-items-center text-dlv-ivory">
-                <p className="flex items-center gap-2 font-body text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Getting the mirror ready…</p>
+                <p className="flex items-center gap-2 font-body text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {step || 'Getting the mirror ready…'}</p>
               </div>
             )}
 
             {(phase === 'live' || phase === 'photo') && (
               <>
                 {!found && (
-                  <p className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/55 px-4 py-2 font-body text-xs text-white backdrop-blur whitespace-nowrap">
+                  <p className="absolute left-1/2 top-4 w-max max-w-[88%] -translate-x-1/2 rounded-2xl bg-black/55 px-4 py-2 text-center font-body text-xs leading-snug text-white backdrop-blur">
                     {phase === 'photo' ? 'Could not find it in this photo. Try another.' : modeInfo.tip}
                   </p>
                 )}
@@ -319,7 +344,7 @@ export default function TryOn() {
                   )}
                   {phase === 'live' && (
                     <button type="button" onClick={start360} disabled={capturing > 0}
-                      className="inline-flex h-12 items-center gap-2 rounded-full bg-dlv-ivory px-6 font-body text-[13px] tracking-[0.14em] uppercase text-dlv-ink disabled:opacity-60">
+                      className="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-dlv-ivory px-5 font-body text-[12px] tracking-[0.12em] uppercase text-dlv-ink disabled:opacity-60">
                       <Rotate3D className="h-4 w-4" /> 360° view
                     </button>
                   )}
