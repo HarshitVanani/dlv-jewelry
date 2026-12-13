@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -24,6 +25,7 @@ export const openDrawer = (id: string) => window.dispatchEvent(new CustomEvent('
 
 
 export default function SiteHeader() {
+  useRates(); // re-render when live gold rates arrive
   const { count, pulse, open, setOpen, lines, setQty, total } = useBag();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);

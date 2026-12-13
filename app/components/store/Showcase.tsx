@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
@@ -13,6 +14,7 @@ import { CATEGORIES, formatINR, PRODUCTS, priceOf, renderSrc, type CategoryId, t
  * tap it to open it in its own ring box.
  */
 export default function Showcase() {
+  useRates(); // re-render when live gold rates arrive
   const [open, setOpen] = useState<CategoryId | null>('rings');
   const [viewing, setViewing] = useState<Product | null>(null);
   const [added, setAdded] = useState<Record<string, boolean>>({});

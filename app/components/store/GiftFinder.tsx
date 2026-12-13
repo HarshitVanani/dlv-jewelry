@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles } from 'lucide-react';
@@ -55,6 +56,7 @@ function score(p: Product, o: Occasion, b: Budget, s: Style): number {
 }
 
 export default function GiftFinder() {
+  useRates(); // re-render when live gold rates arrive
   const [answers, setAnswers] = useState<{ occasion?: Occasion; budget?: Budget; style?: Style }>({});
   const [step, setStep] = useState(0);
   const [viewing, setViewing] = useState<Product | null>(null);

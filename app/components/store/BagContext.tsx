@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { byId, priceOf, type Metal } from '@/lib/catalog';
 
@@ -20,6 +21,7 @@ const Ctx = createContext<BagCtx | null>(null);
 const STORE_KEY = 'dlv-bag-v1';
 
 export function BagProvider({ children }: { children: ReactNode }) {
+  const rates = useRates(); // bag total follows the live gold rate
   const [lines, setLines] = useState<BagLine[]>([]);
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(0);
@@ -53,7 +55,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
     const count = lines.reduce((s, l) => s + l.qty, 0);
     const total = lines.reduce((s, l) => s + l.qty * priceOf(byId(l.id)), 0);
     return { lines, count, total, add, setQty, open, setOpen, pulse };
-  }, [lines, add, setQty, open, pulse]);
+  }, [lines, add, setQty, open, pulse, rates.gold24]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

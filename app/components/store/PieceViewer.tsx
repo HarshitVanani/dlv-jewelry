@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Camera } from 'lucide-react';
@@ -15,6 +16,7 @@ const RING_SIZES = Array.from({ length: 17 }, (_, i) => String(i + 6)); // India
 
 /** Opens a piece in its own ring box, with live metal switching. */
 export default function PieceViewer({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  useRates(); // re-render when live gold rates arrive
   const [metal, setMetal] = useState<Metal>('yellow');
   const [size, setSize] = useState('12');
   const [added, setAdded] = useState(false);

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Camera, ImageUp, RefreshCw, Rotate3D, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
@@ -38,6 +39,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 const CAPTURE_FPS = 14;
 
 export default function TryOn() {
+  useRates(); // re-render when live gold rates arrive
   const [mode, setMode] = useState<Mode>('ring');
   const [productId, setProductId] = useState('rg-solitaire-round');
   const [metal, setMetal] = useState<Metal>('yellow');

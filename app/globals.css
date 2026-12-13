@@ -155,3 +155,12 @@ body {
   .reviews-track { animation: none; }
   .reviews-marquee { overflow-x: auto; }
 }
+
+/* gold & silver rate strip */
+.rates-track { animation: reviews-scroll 32s linear infinite; will-change: transform; }
+.rates-marquee:hover .rates-track,
+.rates-marquee:active .rates-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .rates-track { animation: none; }
+  .rates-marquee { overflow-x: auto; }
+}

@@ -35,8 +35,16 @@ export interface Product {
   description: string;
 }
 
-/** Sample 24KT rate in ₹ per gram. The admin panel will own this value. */
-export const GOLD_RATE_24K = 9850;
+/** Sample 24KT rate (₹/g), close to the Indian market in early 2026. Live rates replace it (see lib/rates.ts). */
+export const GOLD_RATE_24K = 15800;
+/** Sample silver rate (₹/g). */
+export const SILVER_RATE = 250;
+
+// The live rate, once /api/rates has answered (set from lib/rates.ts).
+let liveGold24: number | null = null;
+export function setLiveGold24(n: number | null) { liveGold24 = n; }
+/** The 24KT rate prices are worked out from right now. */
+export const goldRate24 = () => liveGold24 ?? GOLD_RATE_24K;
 export const GST_RATE = 0.03; // GST on jewellery in India
 
 export const METAL_LABEL: Record<Metal, string> = {
@@ -45,7 +53,7 @@ export const METAL_LABEL: Record<Metal, string> = {
   white: 'White gold',
 };
 
-export function priceOf(p: Product, rate24k = GOLD_RATE_24K): number {
+export function priceOf(p: Product, rate24k = goldRate24()): number {
   const goldValue = p.goldWeight * rate24k * (p.karat / 24);
   const making = p.goldWeight * p.makingPerGram;
   const beforeTax = goldValue + making + p.stoneValue;
@@ -53,7 +61,7 @@ export function priceOf(p: Product, rate24k = GOLD_RATE_24K): number {
 }
 
 /** Every part of the price, so customers can see exactly what they pay for. */
-export function priceBreakdown(p: Product, rate24k = GOLD_RATE_24K) {
+export function priceBreakdown(p: Product, rate24k = goldRate24()) {
   const ratePerGram = Math.round(rate24k * (p.karat / 24));
   const gold = Math.round(p.goldWeight * ratePerGram);
   const making = Math.round(p.goldWeight * p.makingPerGram);

@@ -1,11 +1,13 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { formatINR, priceBreakdown, type Product } from '@/lib/catalog';
 
 /** "How is this priced?" – gold, making, diamonds and GST, each shown on its own. */
 export default function PriceBreakdown({ product, dark = false, defaultOpen = false }: { product: Product; dark?: boolean; defaultOpen?: boolean }) {
+  useRates(); // re-render when live gold rates arrive
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   const b = priceBreakdown(product);

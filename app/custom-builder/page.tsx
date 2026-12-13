@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Search, ShieldCheck, RotateCw, Camera } from 'lucide-react';
@@ -89,6 +90,7 @@ function RingPreview({ spec, onZoom }: { spec: CustomSpec; onZoom: (z: boolean) 
 }
 
 export default function CustomBuilderPage() {
+  const rates = useRates(); // re-render when live gold rates arrive
   const [step, setStep] = useState(0);
   const [spec, setSpec] = useState<CustomSpec>(DEFAULT_SPEC);
   const set = <K extends keyof CustomSpec>(k: K, v: CustomSpec[K]) => setSpec((s) => ({ ...s, [k]: v }));
@@ -97,7 +99,7 @@ export default function CustomBuilderPage() {
     const d = decodeSpec(new URLSearchParams(window.location.search).get('d'));
     if (d) { setSpec(d); setStep(3); }
   }, []);
-  const price = useMemo(() => customPrice(spec), [spec]);
+  const price = useMemo(() => customPrice(spec), [spec, rates.gold24]); // eslint-disable-line react-hooks/exhaustive-deps
   const code = useMemo(() => encodeSpec(spec), [spec]);
   const product = useMemo(() => specToProduct(spec), [spec]);
   const shapeName = SHAPES.find((s) => s.id === spec.shape)!.name;

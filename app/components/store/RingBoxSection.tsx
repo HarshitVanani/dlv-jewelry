@@ -1,5 +1,6 @@
 'use client';
 
+import { useRates } from '@/lib/rates';
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -16,6 +17,7 @@ const SLIDES = [
 const SWATCH: Record<Metal, string> = { yellow: '#e2b65e', rose: '#e6a088', white: '#d9dbe0' };
 
 export default function RingBoxSection() {
+  useRates(); // re-render when live gold rates arrive
   const [i, setI] = useState(0);
   const [metal, setMetal] = useState<Metal>(byId(SLIDES[0].id).metal);
   const [isOpen, setIsOpen] = useState(false);
