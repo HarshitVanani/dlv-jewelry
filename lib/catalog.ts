@@ -52,6 +52,17 @@ export function priceOf(p: Product, rate24k = GOLD_RATE_24K): number {
   return Math.round((beforeTax * (1 + GST_RATE)) / 10) * 10;
 }
 
+/** Every part of the price, so customers can see exactly what they pay for. */
+export function priceBreakdown(p: Product, rate24k = GOLD_RATE_24K) {
+  const ratePerGram = Math.round(rate24k * (p.karat / 24));
+  const gold = Math.round(p.goldWeight * ratePerGram);
+  const making = Math.round(p.goldWeight * p.makingPerGram);
+  const stones = Math.round(p.stoneValue);
+  const subtotal = gold + making + stones;
+  const total = priceOf(p, rate24k);
+  return { ratePerGram, rate24k, karat: p.karat, weight: p.goldWeight, gold, making, makingPerGram: p.makingPerGram, stones, stoneCarat: p.stoneCarat, stoneCount: p.stoneCount, gst: total - subtotal, gstRate: GST_RATE, total };
+}
+
 export const formatINR = (n: number) => '₹' + n.toLocaleString('en-IN');
 
 export const renderSrc = (p: Product) => `/renders/${p.id}.webp`;

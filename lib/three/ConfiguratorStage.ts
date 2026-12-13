@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { startTilt, readTilt } from './tilt';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -34,6 +35,10 @@ export class ConfiguratorStage {
   private raf = 0; private last = 0; private time = 0; private visible = true; private disposed = false;
   private io: IntersectionObserver; private ro: ResizeObserver;
   private reduced: boolean;
+  private stopTilt = startTilt();
+  private engraving = '';
+  private engraveMesh: THREE.Object3D | null = null;
+  private showInside = 0; private showInsideT = 0;
 
   constructor(host: HTMLElement) {
     this.host = host;
@@ -92,6 +97,7 @@ export class ConfiguratorStage {
     j.scale.setScalar(0.9);
     this.jewel = j;
     this.holder.add(j);
+    this.applyEngraving();
     this.pop = 0;
     this.glints.forEach((g) => this.scene.remove(g.s));
     this.glints = [];
@@ -108,10 +114,56 @@ export class ConfiguratorStage {
 
   setMetal(m: Metal) { if (this.jewel) setMetal(this.jewel.userData.metal, m); this.loop(); }
 
+  /** Text engraved inside the band. Turns the ring for a moment so it can be read. */
+  setEngraving(text: string) {
+    const changed = text !== this.engraving;
+    this.engraving = text;
+    this.applyEngraving();
+    if (changed && text) { this.showInsideT = 1; this.idle = 0; this.yawV = 0; }
+    this.loop();
+  }
+
+  private applyEngraving() {
+    if (this.engraveMesh) {
+      this.engraveMesh.parent?.remove(this.engraveMesh);
+      this.engraveMesh.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const mat = m.material as THREE.MeshPhysicalMaterial; mat.alphaMap?.dispose(); mat.dispose(); } });
+      this.engraveMesh = null;
+    }
+    const text = this.engraving.trim();
+    if (!text || !this.jewel) return;
+    // text drawn on a strip that wraps the inside of the band (inner radius 0.925)
+    const W = 2048, H = 96;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    g.translate(0, H); g.scale(1, -1); // seen from inside the ring and upside down, so flip it
+    g.fillStyle = '#fff';
+    g.font = 'italic 600 64px "Cormorant Garamond", Georgia, "Times New Roman", serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, W / 2, H / 2 + 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    const metal = this.jewel.userData.metal;
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: metal.color.clone().multiplyScalar(0.3), metalness: 1, roughness: 0.8,
+      alphaMap: tex, transparent: true, side: THREE.BackSide, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.6,
+    });
+    const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.921, 0.921, 0.15, 160, 1, true), mat);
+    strip.rotation.x = Math.PI / 2;
+    const g2 = new THREE.Group();
+    g2.rotation.z = Math.PI; // centre of the text at the bottom of the band, facing up into the ring
+    g2.add(strip);
+    this.jewel.add(g2);
+    this.engraveMesh = g2;
+  }
+
   /** Toggle a close-up on the centre stone. Returns the new state. */
   toggleZoom() { this.zoomT = this.zoomT ? 0 : 1; this.loop(); return this.zoomT === 1; }
 
   dispose() {
+    this.stopTilt();
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.io.disconnect(); this.ro.disconnect();
@@ -186,7 +238,13 @@ export class ConfiguratorStage {
       this.yawV += (auto - this.yawV) * 0.04;
       this.yaw += this.yawV;
     }
-    this.holder.rotation.set(0.12 + this.pitch, this.yaw, -0.05);
+    const tilt = readTilt(dt); // phone tilt turns the ring a little: light slides across the stone
+    // after typing an engraving: face the ring to the camera and tip it back to show inside
+    if (this.showInsideT && !this.dragging) { this.showInsideT = Math.max(0, this.showInsideT - dt / 4.5); }
+    this.showInside += ((this.showInsideT > 0 ? 1 : 0) - this.showInside) * 0.06;
+    const si = ease(clamp01(this.showInside));
+    if (si > 0.01 && !this.dragging) this.yaw += (Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2 - this.yaw) * 0.08 * si;
+    this.holder.rotation.set(0.12 + this.pitch * (1 - si) + tilt.y * 0.28 + si * 0.5, this.yaw + tilt.x * 0.4, -0.05);
 
     // spec change: old ring dips away, new ring pops in
     if (this.outgoing) {
@@ -208,10 +266,11 @@ export class ConfiguratorStage {
     this.zoom += (this.zoomT - this.zoom) * 0.08;
     const z = ease(clamp01(this.zoom));
     const portrait = this.camera.aspect < 0.85;
-    const dist = (portrait ? 9.2 : 7.9) * (1 - z * 0.55);
-    // a three-quarter view from above, so the stone's face is visible
-    this.camera.position.set(0, 3.1 - z * 0.6, dist);
-    this.camera.lookAt(0, 0.15 + z * 0.95, 0);
+    const dist = (portrait ? 9.2 : 7.9) * (1 - z * 0.55) * (1 - si * 0.32);
+    // a three-quarter view from above, so the stone's face is visible;
+    // while showing an engraving, move in on the inside of the band
+    this.camera.position.set(0, (3.1 - z * 0.6) * (1 - si * 0.25), dist);
+    this.camera.lookAt(0, (0.15 + z * 0.95) * (1 - si) - si * 0.3, 0);
 
     // sparkles
     for (const g of this.glints) {

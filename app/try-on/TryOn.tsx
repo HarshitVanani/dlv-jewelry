@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { Camera, ImageUp, RefreshCw, Rotate3D, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
 import { PRODUCTS, byId, formatINR, priceOf, renderSrc, type Metal, type Product } from '@/lib/catalog';
 import { whatsappLink } from '@/lib/site';
+import { decodeSpec, specToProduct } from '@/lib/custom';
+import PriceBreakdown from '@/components/store/PriceBreakdown';
+import DropHint from '@/components/store/DropHint';
 import type { Mode, Finger, TryOnStage } from '@/lib/tryon/TryOnStage';
 import { LandmarkSmoother, Tracker, type Kind, type Results } from '@/lib/tryon/mediapipe';
 
@@ -62,8 +65,9 @@ export default function TryOn() {
   const modeInfo = MODES.find((m) => m.id === mode)!;
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const product = byId(productId);
-  const choices = PRODUCTS.filter((p) => modeInfo.kinds.includes(p.kind));
+  const [custom, setCustom] = useState<{ product: Product; code: string } | null>(null);
+  const product = custom && productId === custom.product.id ? custom.product : byId(productId);
+  const choices = [...(custom && mode === 'ring' ? [custom.product] : []), ...PRODUCTS.filter((p) => modeInfo.kinds.includes(p.kind))];
   const mirrored = phase === 'live' && facing === 'user';
 
   // open on the product in the link (?p=rg-halo-round)
@@ -74,6 +78,13 @@ export default function TryOn() {
     const m = MODES.find((x) => x.id === q.get('m'));
     let pick = p;
     if (!pick && m) pick = PRODUCTS.find((x) => m.kinds.includes(x.kind));
+    const code = q.get('d');
+    const spec = decodeSpec(code);
+    if (spec && code) {
+      const cp = { ...specToProduct(spec), name: 'Your custom ring' };
+      setCustom({ product: cp, code });
+      pick = cp;
+    }
     if (pick) { setMode(modeFor(pick)); setProductId(pick.id); setMetal(pick.metal); }
     if (q.get('start') === '1') setAutoStart(true);
   }, []);
@@ -305,8 +316,8 @@ export default function TryOn() {
 
             {(phase === 'idle' || phase === 'error') && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-dlv-ivory">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={renderSrc(product)} alt="" className="h-36 w-36 object-contain opacity-90" />
+                {product.id.startsWith('custom') ? null : <>{/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={renderSrc(product)} alt="" className="h-36 w-36 object-contain opacity-90" /></>}
                 <p className="font-display text-3xl font-light">Try the {product.name}</p>
                 <p className="max-w-sm font-body text-sm text-white/70">{modeInfo.tip}</p>
                 {error && <p role="alert" className="max-w-sm font-body text-sm text-[#f3c2b2]">{error}</p>}
@@ -371,12 +382,13 @@ export default function TryOn() {
                   <button key={p.id} type="button" onClick={() => { setProductId(p.id); setMetal(p.metal); }} aria-pressed={p.id === productId} title={p.name}
                     className={`aspect-square rounded-xl border bg-white p-1 transition ${p.id === productId ? 'border-dlv-gold ring-2 ring-dlv-gold/30' : 'border-dlv-ink/10'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={renderSrc(p)} alt={p.name} className="h-full w-full object-contain" />
+                    {p.id.startsWith('custom') ? <span className="grid h-full w-full place-items-center text-center font-display text-[13px] leading-tight">Your<br />design</span> : <img src={renderSrc(p)} alt={p.name} className="h-full w-full object-contain" />}
                   </button>
                 ))}
               </div>
               <p className="mt-3 font-display text-2xl">{product.name}</p>
               <p className="font-body text-sm text-dlv-muted">{formatINR(priceOf(product))} · sample price</p>
+              <div className="mt-2"><PriceBreakdown product={product} /></div>
             </div>
 
             <div>
@@ -410,6 +422,7 @@ export default function TryOn() {
                 className="inline-flex h-12 items-center justify-center bg-dlv-ink px-6 font-body text-[13px] tracking-[0.16em] uppercase text-dlv-ivory hover:bg-dlv-gold transition">
                 Ask about this piece
               </a>
+              <DropHint name={product.name.replace(/^Your /, '')} path={custom && product.id === custom.product.id ? `/custom-builder?d=${custom.code}` : `/try-on?p=${product.id}`} />
               <Link href="/#showcase" className="text-center font-body text-sm text-dlv-muted underline underline-offset-4">Back to the collection</Link>
             </div>
             <p className="font-body text-xs leading-relaxed text-dlv-muted">

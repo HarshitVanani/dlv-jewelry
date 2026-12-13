@@ -17,6 +17,7 @@ export interface CustomSpec {
   metal: Metal;
   karat: 14 | 18;
   size: string;
+  engraving?: string;
 }
 
 export const DEFAULT_SPEC: CustomSpec = { shape: 'round', carat: 1.5, clarity: 'VVS1', band: 'solitaire', metal: 'yellow', karat: 18, size: '12' };
@@ -79,3 +80,32 @@ export function specToProduct(s: CustomSpec): Product {
 }
 
 export const customPrice = (s: CustomSpec) => priceOf(specToProduct(s));
+
+/** Max characters for the free engraving inside the band. */
+export const ENGRAVING_MAX = 18;
+
+/** Pack a design into a short link-safe string, so it can be shared and reopened. */
+export function encodeSpec(s: CustomSpec): string {
+  const parts = [s.shape, s.carat.toFixed(2), s.clarity, s.band, s.metal, s.karat, s.size, s.engraving ?? ''];
+  return parts.map((x) => encodeURIComponent(String(x))).join('~');
+}
+
+export function decodeSpec(code: string | null): CustomSpec | null {
+  if (!code) return null;
+  try {
+    const [shape, carat, clarity, band, metal, karat, size, engraving] = code.split('~').map(decodeURIComponent);
+    const spec: CustomSpec = {
+      shape: SHAPES.some((x) => x.id === shape) ? (shape as Shape) : DEFAULT_SPEC.shape,
+      carat: Math.min(CARAT_MAX, Math.max(CARAT_MIN, parseFloat(carat) || DEFAULT_SPEC.carat)),
+      clarity: CLARITIES.some((x) => x.id === clarity) ? (clarity as Clarity) : DEFAULT_SPEC.clarity,
+      band: BANDS.some((x) => x.id === band) ? (band as BandStyle) : DEFAULT_SPEC.band,
+      metal: ['yellow', 'rose', 'white'].includes(metal) ? (metal as Metal) : DEFAULT_SPEC.metal,
+      karat: karat === '14' ? 14 : 18,
+      size: /^\d{1,2}$/.test(size) ? size : DEFAULT_SPEC.size,
+      engraving: (engraving ?? '').slice(0, ENGRAVING_MAX),
+    };
+    return spec;
+  } catch {
+    return null;
+  }
+}

@@ -4,6 +4,8 @@ import Showcase from '@/components/store/Showcase';
 import Promise from '@/components/store/Promise';
 import PieceUnderstood from '@/components/store/PieceUnderstood';
 import TryOnSection from '@/components/store/TryOnSection';
+import GiftFinder from '@/components/store/GiftFinder';
+import LabVsMined from '@/components/store/LabVsMined';
 
 // DLV Jewelry storefront. The previous Dev Labtech homepage now lives at /lab.
 export default function Home() {
@@ -14,6 +16,8 @@ export default function Home() {
       <PieceUnderstood />
       <RingBoxSection />
       <Showcase />
+      <GiftFinder />
+      <LabVsMined />
       <Promise />
     </main>
   );

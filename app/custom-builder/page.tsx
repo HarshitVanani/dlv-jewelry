@@ -2,9 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Search, ShieldCheck, RotateCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Search, ShieldCheck, RotateCw, Camera } from 'lucide-react';
+import Link from 'next/link';
+import CaratScale from '@/components/store/CaratScale';
+import PriceBreakdown from '@/components/store/PriceBreakdown';
+import DropHint from '@/components/store/DropHint';
 import { formatINR, METAL_LABEL, type Metal, type Shape } from '@/lib/catalog';
-import { BANDS, CARAT_MAX, CARAT_MIN, CLARITIES, DEFAULT_SPEC, SHAPES, customPrice, specToProduct, type CustomSpec } from '@/lib/custom';
+import { BANDS, CARAT_MAX, CARAT_MIN, CLARITIES, DEFAULT_SPEC, ENGRAVING_MAX, SHAPES, customPrice, decodeSpec, encodeSpec, specToProduct, type CustomSpec } from '@/lib/custom';
 import { whatsappLink } from '@/lib/site';
 import type { ConfiguratorStage } from '@/lib/three/ConfiguratorStage';
 
@@ -41,6 +45,7 @@ function RingPreview({ spec, onZoom }: { spec: CustomSpec; onZoom: (z: boolean) 
       try {
         stage.current = new ConfiguratorStage(host.current);
         stage.current.setProduct(specToProduct(spec), spec.metal);
+        if (process.env.NODE_ENV !== 'production') (window as unknown as { __stage: unknown }).__stage = stage.current;
         setReady(true);
       } catch (e) { console.error(e); }
     });
@@ -59,6 +64,11 @@ function RingPreview({ spec, onZoom }: { spec: CustomSpec; onZoom: (z: boolean) 
 
   // metal is changed live on the existing ring
   useEffect(() => { stage.current?.setMetal(spec.metal); }, [spec.metal]);
+  // engraving: debounced so the ring turns once the customer pauses typing
+  useEffect(() => {
+    const t = setTimeout(() => stage.current?.setEngraving(spec.engraving ?? ''), 350);
+    return () => clearTimeout(t);
+  }, [spec.engraving, ready]);
 
   return (
     <div className="relative h-full w-full overflow-hidden sm:rounded-2xl bg-[#ede3d5]">
@@ -82,7 +92,13 @@ export default function CustomBuilderPage() {
   const [step, setStep] = useState(0);
   const [spec, setSpec] = useState<CustomSpec>(DEFAULT_SPEC);
   const set = <K extends keyof CustomSpec>(k: K, v: CustomSpec[K]) => setSpec((s) => ({ ...s, [k]: v }));
+  // a shared design link (?d=…) opens that exact ring on the review step
+  useEffect(() => {
+    const d = decodeSpec(new URLSearchParams(window.location.search).get('d'));
+    if (d) { setSpec(d); setStep(3); }
+  }, []);
   const price = useMemo(() => customPrice(spec), [spec]);
+  const code = useMemo(() => encodeSpec(spec), [spec]);
   const product = useMemo(() => specToProduct(spec), [spec]);
   const shapeName = SHAPES.find((s) => s.id === spec.shape)!.name;
   const band = BANDS.find((b) => b.id === spec.band)!;
@@ -95,7 +111,9 @@ export default function CustomBuilderPage() {
       `• Setting: ${band.name}`,
       `• Metal: ${spec.karat}KT ${METAL_LABEL[spec.metal]}`,
       `• Ring size: ${spec.size} (Indian)`,
+      ...(spec.engraving ? [`• Engraving inside: "${spec.engraving}"`] : []),
       `• Estimated price on the site: ${formatINR(price)}`,
+      `• Design link: ${window.location.origin}/custom-builder?d=${code}`,
     ].join('\n');
     window.open(whatsappLink(text), '_blank', 'noopener');
   };
@@ -173,6 +191,8 @@ export default function CustomBuilderPage() {
                         ))}
                       </div>
                     </div>
+                    <p className="font-body text-[11px] tracking-[0.3em] uppercase text-dlv-muted mt-7 mb-3">True size on a finger</p>
+                    <CaratScale shape={spec.shape} carat={spec.carat} />
                     <p className="font-body text-[11px] tracking-[0.3em] uppercase text-dlv-muted mt-7">Clarity</p>
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       {CLARITIES.map((c) => (
@@ -229,6 +249,15 @@ export default function CustomBuilderPage() {
                 {step === 3 && (
                   <section>
                     <h2 className="font-display text-[34px] font-light">Your ring</h2>
+                    <label className="mt-5 block rounded-xl bg-white/70 border border-black/5 p-4">
+                      <span className="flex items-baseline justify-between font-body text-[11px] tracking-[0.3em] uppercase text-dlv-muted">
+                        Engraving inside the band <span className="normal-case tracking-normal">Free · {(spec.engraving ?? '').length}/{ENGRAVING_MAX}</span>
+                      </span>
+                      <input type="text" value={spec.engraving ?? ''} maxLength={ENGRAVING_MAX} placeholder="A name, a date, a word…"
+                        onChange={(e) => set('engraving', e.target.value.replace(/[<>]/g, ''))}
+                        className="mt-2 block w-full h-11 rounded-md border border-black/15 bg-white px-3 font-display italic text-lg" />
+                      <span className="mt-1.5 block font-body text-xs text-dlv-muted">Watch it appear inside the ring above.</span>
+                    </label>
                     <dl className="mt-5 divide-y divide-black/10 border-y border-black/10 font-body text-sm">
                       {[
                         ['Shape', shapeName, 0],
@@ -236,6 +265,7 @@ export default function CustomBuilderPage() {
                         ['Setting', `${band.name}${band.stones ? ` · ${band.stones} more diamonds` : ''}`, 2],
                         ['Metal', `${spec.karat}KT ${METAL_LABEL[spec.metal]} · about ${product.goldWeight} g`, 2],
                         ['Ring size', `${spec.size} (Indian)`, 2],
+                        ...(spec.engraving ? [['Engraving', `“${spec.engraving}”`, 3]] : []),
                       ].map(([k, v, s]) => (
                         <div key={k as string} className="flex items-center justify-between gap-4 py-3">
                           <dt className="text-dlv-muted">{k}</dt>
@@ -247,6 +277,13 @@ export default function CustomBuilderPage() {
                       <Check className="h-4 w-4" /> Request this design
                     </button>
                     <p className="font-body text-xs text-dlv-muted mt-3 text-center">Opens WhatsApp with your design filled in. We confirm the final price and delivery date before anything is charged.</p>
+                    <div className="mt-5 grid grid-cols-2 gap-2">
+                      <Link href={`/try-on?d=${code}`} className="inline-flex h-12 items-center justify-center gap-2 border border-dlv-ink/20 font-body text-[13px] tracking-[0.16em] uppercase hover:border-dlv-ink transition">
+                        <Camera className="h-4 w-4" /> Try it on
+                      </Link>
+                      <DropHint name="ring I designed" path={`/custom-builder?d=${code}`} />
+                    </div>
+                    <div className="mt-5"><PriceBreakdown product={product} /></div>
                   </section>
                 )}
               </motion.div>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { startTilt, readTilt } from './tilt';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -73,6 +74,7 @@ export class BoxStage {
   private io: IntersectionObserver; private ro: ResizeObserver;
   private opts: StageOptions;
   private disposed = false;
+  private stopTilt = startTilt();
   private mobile: boolean;
   ready = false;
 
@@ -227,6 +229,7 @@ export class BoxStage {
   get isOpen() { return this.target > 0; }
 
   dispose() {
+    this.stopTilt();
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.io.disconnect(); this.ro.disconnect();
@@ -342,7 +345,8 @@ export class BoxStage {
       this.pitch *= 0.97;
     }
     const sway = Math.sin(time * 0.6) * 0.32 * lift;
-    this.holder.rotation.set(this.pitch * lift, this.yaw + sway, 0);
+    const tilt = readTilt(dt); // phone tilt turns the piece a little: light slides across the stone
+    this.holder.rotation.set(this.pitch * lift + tilt.y * 0.28 * lift, this.yaw + sway + tilt.x * 0.4 * lift, 0);
 
     // camera: from a high three-quarter view down to the jewel
     this.parallax.lerp(this.parallaxT, 0.06);
