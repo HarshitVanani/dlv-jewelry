@@ -1,36 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DLV Jewelry storefront
 
-## Getting Started
+Concept storefront for DLV Jewelry (Dev Labtech Venture): lab-grown diamond jewellery in hallmarked gold.
 
-First, run the development server:
+**Run it:** `npm install` once, then `npm run dev` and open http://localhost:3000
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+What is where:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `app/page.tsx`: homepage: silk hero → 3D ring box → showcase drawers → promise
+- `app/components/store/`: all storefront UI (header, bag, hero, ring box, showcase, loupe, piece viewer)
+- `lib/catalog.ts`: products and **gold-rate pricing** (prices are calculated, never typed in)
+- `lib/three/`: the 3D engine (diamond shader, gold and velvet materials, jewellery geometry, ring box, silk hero)
+- `public/renders/`: studio images of each piece (regenerate at `/dev/renders`, or replace with real photos)
+- `docs/HERO-VIDEO.md`: how to make and add DLV's own hero film
+- `/lab`: the previous Dev Labtech homepage, kept as is
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Prices, weights and the gold rate in `lib/catalog.ts` are sample data until the admin panel is built.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built with Next.js 16, React 19, Tailwind CSS 4, framer-motion and three.js.

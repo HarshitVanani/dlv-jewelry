@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteHeader from "@/components/store/SiteHeader";
+import StoreFooter from "@/components/store/StoreFooter";
+import Loupe from "@/components/store/Loupe";
+import { BagProvider } from "@/components/store/BagContext";
 import { VaultProvider } from "@/context/VaultContext";
 
 export const metadata: Metadata = {
-  title: "Dev Labtech Venture | Sustainable Luxury Lab-Grown Diamonds",
-  description: "BSE Listed creators of engineering pure, ecologically safe lab-grown diamonds.",
+  title: "DLV Jewelry | Lab-grown diamond jewellery in hallmarked gold",
+  description: "Lab-grown diamond rings, earrings, pendants and bracelets in 14KT and 18KT hallmarked gold, made in Surat by Dev Labtech Venture.",
 };
 
 export default function RootLayout({
@@ -16,11 +18,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="antialiased bg-luxury-alabaster text-luxury-dark selection:bg-luxury-gold/20 selection:text-luxury-dark">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+      </head>
+      <body className="antialiased bg-dlv-ivory text-dlv-ink font-body selection:bg-dlv-champagne/30">
         <VaultProvider>
-          <Navbar />
-          {children}
-          <Footer />
+          <BagProvider>
+            <SiteHeader />
+            {children}
+            <StoreFooter />
+            <Loupe />
+          </BagProvider>
         </VaultProvider>
       </body>
     </html>

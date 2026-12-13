@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Search, SlidersHorizontal, ShieldCheck, ArrowRight, Bookmark, BookmarkCheck } from 'lucide-react';
-import { useVault } from '@/context/VaultContext';
+import { useVault } from '@/app/context/VaultContext';
 
 const MOCK_INVENTORY = [
   { lotId: 'DLV-CVD-8091', shape: 'Round Brilliant', carat: 2.04, color: 'D', clarity: 'VVS1', cut: 'Excellent', status: 'Available' },
