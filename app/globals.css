@@ -145,3 +145,13 @@ body {
 .slots { scrollbar-width: none; }
 .slots::-webkit-scrollbar { display: none; }
 .loupe-mini { width: 22px; height: 22px; border-radius: 999px; box-shadow: 0 0 0 2px #c9a86e, inset 0 0 6px rgba(0,0,0,0.15); background: radial-gradient(circle at 30% 30%, #fff, #efe5d6); }
+
+/* reviews: auto-sliding rows (pause on hover / touch, still for reduced motion) */
+.reviews-track { animation: reviews-scroll 45s linear infinite; will-change: transform; }
+@keyframes reviews-scroll { to { transform: translateX(-50%); } }
+.reviews-marquee:hover .reviews-track,
+.reviews-marquee:active .reviews-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .reviews-track { animation: none; }
+  .reviews-marquee { overflow-x: auto; }
+}

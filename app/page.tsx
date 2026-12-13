@@ -1,7 +1,8 @@
 import HeroSection from '@/components/store/HeroSection';
 import RingBoxSection from '@/components/store/RingBoxSection';
 import Showcase from '@/components/store/Showcase';
-import Promise from '@/components/store/Promise';
+import TrustSection from '@/components/store/TrustSection';
+import Reviews from '@/components/store/Reviews';
 import PieceUnderstood from '@/components/store/PieceUnderstood';
 import TryOnSection from '@/components/store/TryOnSection';
 import GiftFinder from '@/components/store/GiftFinder';
@@ -18,7 +19,8 @@ export default function Home() {
       <Showcase />
       <GiftFinder />
       <LabVsMined />
-      <Promise />
+      <TrustSection />
+      <Reviews />
     </main>
   );
 }
