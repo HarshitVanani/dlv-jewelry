@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/#showcase', label: 'Earrings', drawer: 'earrings' },
   { href: '/#showcase', label: 'Pendants', drawer: 'pendants' },
   { href: '/#showcase', label: 'Bracelets', drawer: 'bracelets' },
+  { href: '/try-on', label: 'Try on' },
   { href: '/custom-builder', label: 'Custom design' },
   { href: '/lab', label: 'The lab' },
 ];

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Camera } from 'lucide-react';
+import Link from 'next/link';
 import RingBoxCanvas from './RingBoxCanvas';
 import { useBag } from './BagContext';
 import { formatINR, METAL_LABEL, priceOf, type Metal, type Product } from '@/lib/catalog';
@@ -84,6 +85,10 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
                   className="mt-4 w-full h-12 bg-dlv-ink text-dlv-ivory font-body text-[13px] tracking-[0.18em] uppercase hover:bg-dlv-gold transition">
                   {added ? 'Added to bag ✓' : 'Add to bag'}
                 </button>
+                <Link href={`/try-on?p=${product.id}`}
+                  className="mt-2 w-full h-12 inline-flex items-center justify-center gap-2 border border-dlv-ink/20 font-body text-[13px] tracking-[0.18em] uppercase hover:border-dlv-ink transition">
+                  <Camera className="h-4 w-4" /> Try it on
+                </Link>
                 <p className="mt-3 font-body text-xs text-dlv-muted text-center">Tap the box to close or open it · drag the piece to turn it</p>
               </div>
             </div>
