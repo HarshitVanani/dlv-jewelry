@@ -7,7 +7,7 @@ import { BagProvider } from "@/components/store/BagContext";
 import { VaultProvider } from "@/context/VaultContext";
 
 export const metadata: Metadata = {
-  title: "DLV Jewelry | Lab-grown diamond jewellery in hallmarked gold",
+  title: "DLV Jewellery | Lab-grown diamond jewellery in hallmarked gold",
   description: "Lab-grown diamond rings, earrings, pendants and bracelets in 14KT and 18KT hallmarked gold, made in Surat by Dev Labtech Venture.",
 };
 

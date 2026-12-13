@@ -11,7 +11,7 @@ import { Gift } from 'lucide-react';
 export default function DropHint({ name, path, className = '', dark = false }: { name: string; path: string; className?: string; dark?: boolean }) {
   const send = () => {
     const url = `${window.location.origin}${path}`;
-    const text = `Not saying anything… but I really love the ${name} from DLV Jewelry 💍\n${url}`;
+    const text = `Not saying anything… but I really love the ${name} from DLV Jewellery 💍\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
   return (

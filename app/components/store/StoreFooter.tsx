@@ -5,8 +5,8 @@ export default function StoreFooter() {
     <footer className="bg-dlv-ink text-dlv-ivory/80 px-6 sm:px-10 pt-16 pb-10">
       <div className="mx-auto max-w-[1240px] grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-4xl text-dlv-ivory">dlv</p>
-          <p className="font-body text-[10px] tracking-[0.4em] text-dlv-champagne mt-1">JEWELRY</p>
+          <p className="font-display text-4xl font-semibold tracking-[0.08em] text-dlv-ivory">DLV</p>
+          <p className="font-body text-[10px] tracking-[0.4em] text-dlv-champagne mt-1">JEWELLERY</p>
           <p className="font-body text-sm mt-4 leading-relaxed text-dlv-ivory/60">Lab-grown diamond jewellery in hallmarked gold, made in Surat. A brand of Dev Labtech Venture Limited (BSE SME listed).</p>
         </div>
         <div className="font-body text-sm space-y-2.5">
@@ -30,7 +30,7 @@ export default function StoreFooter() {
         </div>
       </div>
       <div className="mx-auto max-w-[1240px] mt-14 pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 font-body text-xs text-dlv-ivory/45">
-        <span>© 2026 DLV Jewelry. Concept storefront, sample prices.</span>
+        <span>© 2026 DLV Jewellery. Concept storefront, sample prices.</span>
         <span>Designed &amp; built by Harshit Vanani</span>
       </div>
     </footer>

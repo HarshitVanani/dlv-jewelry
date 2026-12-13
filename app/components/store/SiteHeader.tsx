@@ -57,8 +57,8 @@ export default function SiteHeader() {
               <Image src="/logo.avif" alt="" fill sizes="40px" className="object-cover" priority />
             </span>
             <span className="leading-none">
-              <span className="block font-display text-[28px] font-medium italic text-dlv-ink">dlv</span>
-              <span className="block font-body text-[9px] tracking-[0.4em] text-dlv-gold mt-0.5">JEWELRY</span>
+              <span className="block font-display text-[26px] font-semibold tracking-[0.08em] text-dlv-ink">DLV</span>
+              <span className="block font-body text-[9px] tracking-[0.4em] text-dlv-gold mt-0.5">JEWELLERY</span>
             </span>
           </Link>
           <nav className="hidden lg:flex items-center gap-8 mx-auto font-body text-[12px] tracking-[0.24em] uppercase text-dlv-ink/70">
