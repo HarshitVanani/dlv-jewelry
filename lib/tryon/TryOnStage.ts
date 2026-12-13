@@ -115,9 +115,9 @@ export class TryOnStage {
       this.holder.add(g);
       this.pendant = g;
       this.jewel = j;
-      const linkGeo = new THREE.TorusGeometry(1, 0.32, 6, 12);
-      this.chain = new THREE.InstancedMesh(linkGeo, j.userData.metal, 220);
-      this.chainShadow = new THREE.InstancedMesh(linkGeo, new THREE.MeshBasicMaterial({ color: 0x2a1a10, transparent: true, opacity: 0.22, depthWrite: false }), 220);
+      const linkGeo = new THREE.TorusGeometry(1, 0.36, 5, 10);
+      this.chain = new THREE.InstancedMesh(linkGeo, j.userData.metal, 700);
+      this.chainShadow = new THREE.InstancedMesh(linkGeo, new THREE.MeshBasicMaterial({ color: 0x2a1a10, transparent: true, opacity: 0.16, depthWrite: false }), 700);
       this.chainShadow.renderOrder = -0.5;
       this.chain.visible = this.chainShadow.visible = false;
       this.holder.add(this.chainShadow, this.chain);
@@ -241,22 +241,27 @@ export class TryOnStage {
     const dR = Math.abs(nose.x - R.x), dL = Math.abs(L.x - nose.x);
     const yaw = (dR - dL) / Math.max(1, dR + dL); // −1…1
     const kind = this.jewel?.userData.kind;
-    const s = kind === 'drops' ? fw * (30 / 145) / 1.9 : fw * 0.05 / 0.8;
-    const sides: { edge: THREE.Vector3; jaw: THREE.Vector3; out: number; vis: number }[] = [
-      { edge: R, jaw: p(132), out: -1, vis: dR / Math.max(1, dR + dL) },
-      { edge: L, jaw: p(361), out: 1, vis: dL / Math.max(1, dR + dL) },
+    // sizes: studs ~7 mm across, drops ~32 mm long, against a ~145 mm face width
+    const s = kind === 'drops' ? fw * (38 / 145) / 1.9 : fw * (8 / 145) / 0.8;
+    // face outline points going down each side: 234→93→132 (right), 454→323→361 (left).
+    // The lobe sits just outside the outline, a little below nose level.
+    const sides = [
+      { top: R, mid: p(93), low: p(132), out: -1, vis: dR / Math.max(1, dR + dL) },
+      { top: L, mid: p(323), low: p(361), out: 1, vis: dL / Math.max(1, dR + dL) },
     ];
     sides.forEach((sd, i) => {
       const e = this.earrings[i];
       if (!e) return;
-      if (sd.vis < 0.24) return; // that ear has turned away from the camera
-      const lobe = sd.edge.clone().lerp(sd.jaw, 0.42).add(down.clone().multiplyScalar(fw * 0.07));
-      lobe.x += sd.out * fw * 0.035;
-      lobe.z -= fw * 0.08;
+      if (sd.vis < 0.22) return; // that ear has turned away from the camera
+      const lobe = sd.mid.clone().lerp(sd.low, 0.45);
+      // push out from the face centre to where the lobe hangs
+      const outward = new THREE.Vector3().subVectors(sd.top, nose).setZ(0).normalize();
+      lobe.addScaledVector(outward, fw * (0.02 + 0.05 * Math.max(0, sd.vis - 0.35)));
+      lobe.z = sd.top.z - fw * 0.05;
       e.position.copy(lobe);
-      e.rotation.set(0, sd.out * 0.75 - yaw * 0.9, -Math.atan2(down.x, -down.y) * 0.3);
+      e.rotation.set(0, sd.out * (kind === 'drops' ? 0.55 : 0.35) - yaw * 0.9, -Math.atan2(down.x, -down.y) * 0.3);
       e.scale.setScalar(s);
-      e.children.forEach((c) => (c.position.y = kind === 'drops' ? -0.9 : 0)); // drops: hook pierces at the top stone
+      e.children.forEach((c) => (c.position.y = kind === 'drops' ? -0.92 : 0)); // drops: hook pierces at the top stone
       e.visible = true;
     });
     this._visible = this.earrings.some((e) => e.visible);
@@ -273,13 +278,15 @@ export class TryOnStage {
     const mouth = v2(9).add(v2(10)).multiplyScalar(0.5);
     const up = mouth.clone().sub(mid).normalize();
     const side = Ls.clone().sub(Rs).normalize();
-    const neckBase = mid.clone().addScaledVector(up, sw * 0.13);
-    const aL = neckBase.clone().addScaledVector(side, sw * 0.13).addScaledVector(up, sw * 0.08);
-    const aR = neckBase.clone().addScaledVector(side, -sw * 0.13).addScaledVector(up, sw * 0.08);
-    const drop = mid.clone().addScaledVector(up, -sw * 0.16);
+    // chain leaves the neck where it meets the shoulders and hangs in a soft V,
+    // pulled down by the pendant (measured against a real chain on a real neck)
+    const neckBase = mid.clone().addScaledVector(up, sw * 0.1);
+    const aL = neckBase.clone().addScaledVector(side, sw * 0.125).addScaledVector(up, sw * 0.04);
+    const aR = neckBase.clone().addScaledVector(side, -sw * 0.125).addScaledVector(up, sw * 0.04);
+    const drop = mid.clone().addScaledVector(up, -sw * 0.15);
 
     const pend = this.pendant;
-    const ps = sw * 0.034 / 0.8;
+    const ps = sw * 0.04 / 0.8;
     if (pend) {
       pend.position.copy(drop).addScaledVector(up, -0.78 * ps);
       pend.rotation.set(0.12, 0, Math.atan2(side.y, side.x));
@@ -287,19 +294,23 @@ export class TryOnStage {
       pend.visible = true;
     }
     const bail = drop.clone();
+    // each side: steep near the neck, curving in towards the pendant
+    const sideCurve = (a: THREE.Vector3, sgn: number) => [
+      a,
+      a.clone().lerp(bail, 0.38).addScaledVector(side, sgn * sw * 0.012),
+      a.clone().lerp(bail, 0.72).addScaledVector(side, sgn * sw * 0.01).addScaledVector(up, -sw * 0.006),
+    ];
     const curve = new THREE.CatmullRomCurve3([
-      aL,
-      aL.clone().lerp(bail, 0.5).addScaledVector(side, sw * 0.03).addScaledVector(up, -sw * 0.02),
+      ...sideCurve(aL, 1),
       bail,
-      aR.clone().lerp(bail, 0.5).addScaledVector(side, -sw * 0.03).addScaledVector(up, -sw * 0.02),
-      aR,
+      ...sideCurve(aR, -1).reverse(),
     ], false, 'catmullrom', 0.5);
     const chain = this.chain!, shadow = this.chainShadow!;
-    const linkLen = sw * 0.0085;
+    const linkLen = Math.max(1.1, sw * 0.0034); // fine cable chain, ~1 mm links
     const total = curve.getLength();
-    const n = Math.min(220, Math.floor(total / (linkLen * 1.6)));
+    const n = Math.min(700, Math.floor(total / (linkLen * 1.5)));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(linkLen, linkLen * 0.8, linkLen), pos = new THREE.Vector3();
-    const off = new THREE.Vector3(sw * 0.003, -sw * 0.005, -1);
+    const off = new THREE.Vector3(sw * 0.0015, -sw * 0.0025, -1);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
       curve.getPointAt(t, pos);

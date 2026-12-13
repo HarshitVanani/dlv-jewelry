@@ -227,7 +227,12 @@ export default function TryOn() {
     s.setProduct(product, metal, mode);
     s.setFinger(finger);
     measureLight(img);
-    const r = await t.run(img);
+    // trackers settle over a few frames, so look at the photo up to 4 times
+    let r: Results = {};
+    for (let k = 0; k < 4; k++) {
+      r = await t.run(img);
+      if (r.hands?.length || r.face || r.pose) { if (k > 0) break; }
+    }
     s.update(r);
     setFound(s.visible);
   };
