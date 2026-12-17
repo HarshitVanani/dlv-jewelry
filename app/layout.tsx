@@ -3,6 +3,7 @@ import "./globals.css";
 import SiteHeader from "@/components/store/SiteHeader";
 import StoreFooter from "@/components/store/StoreFooter";
 import Loupe from "@/components/store/Loupe";
+import StoreChrome from "@/components/store/StoreChrome";
 import { BagProvider } from "@/components/store/BagContext";
 import { VaultProvider } from "@/context/VaultContext";
 
@@ -27,10 +28,9 @@ export default function RootLayout({
       <body className="antialiased bg-dlv-ivory text-dlv-ink font-body selection:bg-dlv-champagne/30">
         <VaultProvider>
           <BagProvider>
-            <SiteHeader />
+            <StoreChrome><SiteHeader /></StoreChrome>
             {children}
-            <StoreFooter />
-            <Loupe />
+            <StoreChrome><StoreFooter /><Loupe /></StoreChrome>
           </BagProvider>
         </VaultProvider>
       </body>
