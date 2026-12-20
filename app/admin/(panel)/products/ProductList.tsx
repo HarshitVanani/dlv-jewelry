@@ -21,7 +21,7 @@ export default function ProductList({ products, gold24 }: { products: Row[]; gol
     return products.filter((p) => (show === 'all' || (show === 'shown') === p.visible) && (!t || `${p.id} ${p.name} ${KIND_LABEL[p.kind]} ${p.metal} ${p.karat}`.toLowerCase().includes(t)));
   }, [products, q, show]);
 
-  const toggle = (p: Row) => { setBusy(p.id); start(async () => { await setVisible(p.id, !p.visible); setBusy(null); }); };
+  const toggle = (p: Row) => { setBusy(p.id); start(async () => { const r = await setVisible(p.id, !p.visible); setBusy(null); if (r?.error) window.alert(r.error); }); };
 
   return (
     <div className="mt-6">

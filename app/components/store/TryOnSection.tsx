@@ -15,9 +15,9 @@ export default function TryOnSection() {
     <section id="try-on" className="bg-dlv-ink text-dlv-ivory py-20 sm:py-28 px-6 sm:px-10 overflow-hidden">
       <div className="mx-auto max-w-[1240px] grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
-          <p className="font-body text-[11px] tracking-[0.42em] uppercase text-dlv-gold">Virtual try-on</p>
+          <p className="font-body text-[11px] tracking-[0.42em] uppercase text-dlv-champagne">Virtual try-on</p>
           <h2 className="font-display mt-4 text-[clamp(42px,5.5vw,72px)] font-light leading-[0.98]">
-            See it on <em className="text-dlv-gold">you</em>,<br />before you buy.
+            See it on <em className="text-dlv-champagne">you</em>,<br />before you buy.
           </h2>
           <p className="font-body mt-5 max-w-md text-[17px] leading-relaxed text-white/70">
             Open your camera and the piece appears on your hand, ears or neckline, live. Turn slowly for a full 360° view and save the one you like.
@@ -26,7 +26,7 @@ export default function TryOnSection() {
             className="mt-8 inline-flex h-14 items-center gap-3 rounded-full bg-dlv-ivory px-8 font-body text-[13px] tracking-[0.18em] uppercase text-dlv-ink transition hover:bg-dlv-gold hover:text-white">
             <Camera className="h-5 w-5" /> Open the mirror
           </Link>
-          <p className="mt-4 flex items-center gap-1.5 font-body text-xs text-white/45">
+          <p className="mt-4 flex items-center gap-1.5 font-body text-xs text-white/65">
             <ShieldCheck className="h-3.5 w-3.5" /> Runs on your phone. Nothing is uploaded or saved.
           </p>
         </div>

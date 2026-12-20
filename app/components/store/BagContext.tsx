@@ -4,6 +4,7 @@ import { useCatalog } from '@/lib/catalog-context';
 import { useRates } from '@/lib/rates';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { priceOf, type Metal } from '@/lib/catalog';
+import { buzz } from '@/lib/haptics';
 
 export interface BagLine { key: string; id: string; metal: Metal; size?: string; qty: number }
 
@@ -28,12 +29,14 @@ export function BagProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(0);
 
+  // restore the bag saved in this browser (only available after the page has loaded)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage
       if (saved) setLines(JSON.parse(saved).filter((l: BagLine) => !!byId(l.id))); // drop pieces no longer sold
     } catch { /* storage unavailable */ }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- run once on load
   useEffect(() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(lines)); } catch { /* ignore */ }
   }, [lines]);
@@ -46,7 +49,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
       return [...prev, { key, id, metal, size, qty: 1 }];
     });
     setPulse((p) => p + 1);
-    if (typeof navigator !== 'undefined' && navigator.vibrate) try { navigator.vibrate(12); } catch { /* ignore */ }
+    buzz(12);
   }, []);
 
   const setQty = useCallback((key: string, qty: number) => {

@@ -97,6 +97,7 @@ export default function CustomBuilderPage() {
   // a shared design link (?d=…) opens that exact ring on the review step
   useEffect(() => {
     const d = decodeSpec(new URLSearchParams(window.location.search).get('d'));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the link is only readable in the browser
     if (d) { setSpec(d); setStep(3); }
   }, []);
   const price = useMemo(() => customPrice(spec), [spec, rates.gold24]); // eslint-disable-line react-hooks/exhaustive-deps

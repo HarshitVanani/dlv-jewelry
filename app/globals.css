@@ -5,27 +5,7 @@
   --foreground: #1c1b18;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-
-  /* Injecting our pristine white & gold theme colors directly into Tailwind v4 */
-  --color-luxury-white: #ffffff;
-  --color-luxury-alabaster: #fcfbfc;
-  --color-luxury-platinum: #f4f3f0;
-  --color-luxury-gold: #c5a880;
-  --color-luxury-goldLight: #e2d4c1;
-  --color-luxury-dark: #1c1b18;
-
-  --font-serif: var(--font-geist-sans), serif;
-}
-
 body {
-  background: var(--color-luxury-alabaster);
-  color: var(--color-luxury-dark);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   overflow-x: hidden;
 }
 /* ---------- DLV storefront (cream silk) ---------- */
@@ -34,12 +14,12 @@ body {
   --color-dlv-silk: #efe5d6;
   --color-dlv-sand: #e3d5c1;
   --color-dlv-champagne: #c9a86e;
-  --color-dlv-gold: #a8823f;
+  --color-dlv-gold: #7a5b27; /* dark enough for small text on ivory (WCAG AA) */
   --color-dlv-ink: #2b231e;
-  --color-dlv-muted: #7b6e63;
+  --color-dlv-muted: #6e6257;
   --color-dlv-velvet: #5a0e22;
-  --font-display: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
-  --font-body: "Jost", system-ui, Arial, sans-serif;
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body: var(--font-jost), "Jost", system-ui, Arial, sans-serif;
 }
 
 .font-display { font-family: var(--font-display); }

@@ -1,4 +1,5 @@
-import { isAdmin } from '@/lib/server/auth';
+import { DEMO_MESSAGE, getRole } from '@/lib/server/auth';
+import { logEvent } from '@/lib/server/log';
 import { photoProblem, savePhoto } from '@/lib/server/photos';
 
 /**
@@ -6,7 +7,9 @@ import { photoProblem, savePhoto } from '@/lib/server/photos';
  * Admin only. Form fields: file, productId. Returns { url }.
  */
 export async function POST(req: Request) {
-  if (!(await isAdmin())) return Response.json({ error: 'Please sign in again.' }, { status: 401 });
+  const role = await getRole();
+  if (!role) return Response.json({ error: 'Please sign in again.' }, { status: 401 });
+  if (role === 'demo') return Response.json({ error: DEMO_MESSAGE }, { status: 403 }); // the demo never stores files
   try {
     const form = await req.formData();
     const file = form.get('file');
@@ -15,6 +18,7 @@ export async function POST(req: Request) {
     const problem = photoProblem(file);
     if (problem) return Response.json({ error: problem }, { status: 400 });
     const url = await savePhoto(productId, file);
+    logEvent('photo.upload', { productId: productId.slice(0, 48), bytes: file.size });
     return Response.json({ url });
   } catch (e) {
     console.error('photo upload failed', e);

@@ -13,7 +13,7 @@ function Card({ r }: { r: Review }) {
   return (
     <figure className="w-[300px] sm:w-[360px] shrink-0 rounded-2xl bg-white p-6 ring-1 ring-black/5 shadow-[0_18px_40px_-30px_rgba(60,40,10,0.4)]">
       <div className="flex items-center justify-between">
-        <div className="flex gap-0.5 text-dlv-gold" aria-label={`${r.rating} out of 5 stars`}>
+        <div className="flex gap-0.5 text-dlv-gold" role="img" aria-label={`${r.rating} out of 5 stars`}>
           {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-current' : 'opacity-25'}`} />)}
         </div>
         <Quote className="h-5 w-5 text-dlv-gold/30" />

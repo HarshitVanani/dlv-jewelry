@@ -5,9 +5,14 @@ import { redirect } from 'next/navigation';
 
 /**
  * Owner login for /admin. One password (ADMIN_PASSWORD) and a signed session
- * cookie (signed with ADMIN_SECRET). The cookie holds only an expiry time and
- * a signature: no password, nothing readable by page scripts.
+ * cookie (signed with ADMIN_SECRET). The cookie holds only an expiry time, a
+ * role and a signature: no password, nothing readable by page scripts.
+ *
+ * Roles: "owner" can change everything; "demo" (when ADMIN_DEMO is set) can open
+ * every admin screen but every change is refused on the server.
  */
+export type Role = 'owner' | 'demo';
+export const DEMO_MESSAGE = 'This is the read-only demo: nothing was changed.';
 const COOKIE = 'dlv_admin';
 const DAYS = 7;
 
@@ -38,9 +43,13 @@ export function passwordMatches(input: string) {
   return safeEqual(h(input), h(real));
 }
 
-export async function startSession() {
-  const exp = Date.now() + DAYS * 864e5;
-  const payload = `v1.${exp}`;
+export function demoEnabled() {
+  return !!process.env.ADMIN_DEMO && adminConfigured();
+}
+
+export async function startSession(role: Role = 'owner') {
+  const exp = Date.now() + (role === 'demo' ? 864e5 : DAYS * 864e5);
+  const payload = `v2.${exp}.${role}`;
   (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -54,19 +63,43 @@ export async function endSession() {
   (await cookies()).delete(COOKIE);
 }
 
-export async function isAdmin(): Promise<boolean> {
-  if (!adminConfigured()) return false;
+/** Who is signed in (null = nobody). */
+export async function getRole(): Promise<Role | null> {
+  if (!adminConfigured()) return null;
   const raw = (await cookies()).get(COOKIE)?.value;
-  if (!raw) return false;
+  if (!raw) return null;
   const i = raw.lastIndexOf('.');
-  if (i < 0) return false;
+  if (i < 0) return null;
   const payload = raw.slice(0, i), sig = raw.slice(i + 1);
-  if (!safeEqual(sig, sign(payload))) return false;
-  const exp = Number(payload.split('.')[1]);
-  return Number.isFinite(exp) && exp > Date.now();
+  if (!safeEqual(sig, sign(payload))) return null;
+  const [v, expS, roleS] = payload.split('.');
+  const exp = Number(expS);
+  if (!Number.isFinite(exp) || exp <= Date.now()) return null;
+  if (v === 'v1') return 'owner';
+  if (roleS === 'demo') return demoEnabled() ? 'demo' : null;
+  return roleS === 'owner' ? 'owner' : null;
 }
 
-/** Use at the top of every admin page and every admin action. */
+/** Signed in (owner or demo): may look at admin screens. */
+export async function isAdmin(): Promise<boolean> {
+  return (await getRole()) !== null;
+}
+
+export async function isOwner(): Promise<boolean> {
+  return (await getRole()) === 'owner';
+}
+
+/** Use at the top of every admin page: anyone signed in may look. */
 export async function requireAdmin() {
   if (!(await isAdmin())) redirect('/admin/login');
+}
+
+/**
+ * Use in every action that changes something. Returns true for the demo login
+ * (the caller then refuses with DEMO_MESSAGE); sends strangers to the login page.
+ */
+export async function blockedForDemo(): Promise<boolean> {
+  const role = await getRole();
+  if (!role) redirect('/admin/login');
+  return role === 'demo';
 }

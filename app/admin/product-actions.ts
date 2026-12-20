@@ -1,8 +1,9 @@
 'use server';
 
 import { updateTag } from 'next/cache';
+import { logEvent } from '@/lib/server/log';
 import { redirect } from 'next/navigation';
-import { requireAdmin } from '@/lib/server/auth';
+import { blockedForDemo, DEMO_MESSAGE } from '@/lib/server/auth';
 import { query, withTransaction } from '@/lib/server/db';
 import { SEED_INSERT } from '@/lib/server/product-sql';
 import { PRODUCTS, type Metal } from '@/lib/catalog';
@@ -18,7 +19,7 @@ function cleanImages(v: FormDataEntryValue | null): string[] {
 }
 
 export async function saveProduct(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  if (await blockedForDemo()) return { error: DEMO_MESSAGE };
   const original = String(form.get('originalId') ?? '');
   const existing = original ? await getProduct(original) : null;
   if (original && !existing) return { error: 'This product no longer exists.' };
@@ -55,23 +56,26 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
     return { error: 'Could not save. Please try again.' };
   }
   updateTag('catalog');
+  logEvent(existing ? 'product.edit' : 'product.add', { id: p.id });
   redirect(`/admin/products?saved=${encodeURIComponent(p.id)}`);
 }
 
-export async function setVisible(id: string, visible: boolean) {
-  await requireAdmin();
+export async function setVisible(id: string, visible: boolean): Promise<{ error?: string }> {
+  if (await blockedForDemo()) return { error: DEMO_MESSAGE };
   await query('UPDATE products SET visible = $2, updated_at = now() WHERE id = $1', [id, visible]);
   await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['product:visible', JSON.stringify({ id, visible })]);
   updateTag('catalog');
+  return {};
 }
 
 export async function deleteProduct(id: string) {
-  await requireAdmin();
+  if (await blockedForDemo()) redirect('/admin/products?demo=1');
   const p = await getProduct(id);
   if (!p) return;
   await query('DELETE FROM products WHERE id = $1', [id]);
   await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['product:delete', JSON.stringify(p)]);
   updateTag('catalog');
+  logEvent('product.delete', { id });
   redirect('/admin/products?deleted=1');
 }
 
@@ -79,7 +83,7 @@ const SAMPLE_IDS = PRODUCTS.map((p) => p.id);
 
 /** Delete the built-in sample pieces from the shop (they can be brought back). */
 export async function removeSamples() {
-  await requireAdmin();
+  if (await blockedForDemo()) redirect('/admin/products?demo=1');
   const gone = await withTransaction(async (q) => {
     const del = await q<{ id: string }>('DELETE FROM products WHERE id = ANY($1::text[]) RETURNING id', [SAMPLE_IDS]);
     await q(`INSERT INTO settings (key, value) VALUES ('samples_removed', 'true'::jsonb)
@@ -93,7 +97,7 @@ export async function removeSamples() {
 
 /** Put the built-in sample pieces back, after the imported ones. */
 export async function restoreSamples() {
-  await requireAdmin();
+  if (await blockedForDemo()) redirect('/admin/products?demo=1');
   await withTransaction(async (q) => {
     let i = 0;
     for (const s of PRODUCTS) await q(SEED_INSERT, productParams({ ...s, render: true }, { sort: 1000 + i++ * 10 }));

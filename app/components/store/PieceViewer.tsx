@@ -25,11 +25,17 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
   const [view, setView] = useState<'photo' | '3d'>('photo');
   const { add } = useBag();
 
-  useEffect(() => {
-    if (!product) return;
+  // a different piece was opened: start from its own metal, its photo, nothing added yet
+  const [shownId, setShownId] = useState(product?.id);
+  if (product && product.id !== shownId) {
+    setShownId(product.id);
     setMetal(product.metal);
     setAdded(false);
     setView('photo');
+  }
+
+  useEffect(() => {
+    if (!product) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -38,9 +44,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
   }, [product, onClose]);
 
   // back on the photo, a metal that has no photo (white-gold-only pieces) falls back to the photographed one
-  useEffect(() => {
-    if (product?.images?.length && view === 'photo' && metalView(product, metal).kind === 'none') setMetal(product.metal);
-  }, [product, view, metal]);
+  if (product?.images?.length && view === 'photo' && metalView(product, metal).kind === 'none') setMetal(product.metal);
 
   return (
     <AnimatePresence>
@@ -65,7 +69,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
               return (
                 <div className="relative sm:h-full">
                   {photos.length && view === 'photo'
-                    ? <ProductPhoto product={product} metal={metal} className="h-[52svh] sm:h-full sm:min-h-[min(78vh,720px)] w-full bg-[#ece2d3]" />
+                    ? <ProductPhoto key={product.id} product={product} metal={metal} className="h-[52svh] sm:h-full sm:min-h-[min(78vh,720px)] w-full bg-[#ece2d3]" />
                     : <RingBoxCanvas key={product.id} product={product} metal={metal} className={box} />}
                   {photos.length > 0 && can3d && (
                     <div className="absolute top-4 left-4 flex rounded-full bg-white/85 p-1 font-body text-[11px] tracking-[0.2em] uppercase shadow">

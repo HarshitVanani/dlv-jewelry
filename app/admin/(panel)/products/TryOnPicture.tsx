@@ -18,6 +18,8 @@ export default function TryOnPicture({ product, value, onChange, productId }: { 
   const input = useRef<HTMLInputElement>(null);
   const key = `${product.id}|${(product.images ?? []).join(',')}|${value}|${product.kind}`;
 
+  // make (or re-make) the cut-out whenever the photos change; it runs in the browser
+  /* eslint-disable react-hooks/set-state-in-effect -- loading state for an async job */
   useEffect(() => {
     const pr = cutoutFor(product, product.metal);
     if (!pr) { setCut(null); setState('none'); return; }
@@ -26,6 +28,7 @@ export default function TryOnPicture({ product, value, onChange, productId }: { 
     pr.then((c) => { if (live) { setCut(c); setState('idle'); } }).catch(() => { if (live) { setCut(null); setState('none'); } });
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const upload = async (files: FileList | null) => {
     const f = files?.[0];

@@ -12,7 +12,7 @@ import { autoMap, photosFromZip, readSpreadsheet, type Sheet } from '@/lib/admin
 import { uploadPhoto } from '@/lib/admin/photos-client';
 import { commitImport, undoImport, type ImportRecord, type ImportResult } from '../../../import-actions';
 
-interface Row { index: number; code: string; isUpdate: boolean; check: Checked; notes: string[]; photos: File[]; raw: ReturnType<typeof mapRow>['raw'] }
+interface Row { index: number; code: string; isUpdate: boolean; check: Checked; notes: string[]; photos: File[]; photoUrls: string[]; raw: ReturnType<typeof mapRow>['raw'] }
 
 export default function ImportWizard({ gold24, history, existingProducts }: { gold24: number; history: ImportRecord[]; existingProducts: (Product & { visible: boolean })[] }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -71,7 +71,7 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
       const current = code ? existing.get(code) : undefined;
       const isUpdate = !!current;
       const check = checkProduct(m.raw, current ?? null, { keepBlanks: true }); // blanks in an update keep the current values
-      return { index, code, isUpdate, check, notes: m.notes, raw: m.raw, photos: [...(sheet.rowPhotos.get(index) ?? []), ...idx.map((i) => photos[i])] };
+      return { index, code, isUpdate, check, notes: m.notes, raw: m.raw, photoUrls: m.photoUrls, photos: [...(sheet.rowPhotos.get(index) ?? []), ...idx.map((i) => photos[i])] };
     });
   }, [sheet, map, photos, existing]);
 
@@ -99,7 +99,7 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
           if (m && m !== r.check.product!.metal) (metalImages[m] ??= []).push(url); else urls.push(url);
           done++;
         }
-        payload.push({ raw: r.raw, images: urls, metalImages });
+        payload.push({ raw: r.raw, images: [...urls, ...r.photoUrls], metalImages });
       }
       setProgress({ done, total: totalPhotos, label: 'Saving products…' });
       const res = await commitImport(sheetFile?.name ?? 'import', payload, replacePhotos);
@@ -118,13 +118,12 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
   });
 
   // free photo previews
-  const [thumbs, setThumbs] = useState(new Map<File, string>());
-  useEffect(() => {
+  const thumbs = useMemo(() => {
     const m = new Map<File, string>();
     rows.forEach((r) => r.photos.slice(0, 3).forEach((f) => m.set(f, URL.createObjectURL(f))));
-    setThumbs(m);
-    return () => m.forEach((u) => URL.revokeObjectURL(u));
+    return m;
   }, [rows]);
+  useEffect(() => () => thumbs.forEach((u) => URL.revokeObjectURL(u)), [thumbs]); // free old previews
 
   return (
     <div className="mt-6 space-y-6">

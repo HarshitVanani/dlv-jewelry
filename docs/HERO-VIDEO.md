@@ -81,3 +81,7 @@ Keep clips to 4–6 seconds (about 100–140 frames) so the section loads quickl
 Ideas for DLV: the ring sliding onto a finger (hero), "seed to stone" (a diamond growing
 in the reactor, then cut and set), cast → shape → polish → BIS hallmark, and the
 customer's own custom design coming together.
+
+## Turning the film on
+
+After adding the files, set `NEXT_PUBLIC_HERO_VIDEO=1` in Vercel (Settings → Environment Variables) and redeploy. Without it the site shows the live 3D scene and never asks for the film.

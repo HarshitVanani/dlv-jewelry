@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check, FileSpreadsheet, Plus } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, Plus } from 'lucide-react';
 import { getAllProducts } from '@/lib/server/catalog';
 import { getStoreRates } from '@/lib/server/rates';
 import ProductList from './ProductList';
@@ -8,9 +8,10 @@ import { PRODUCTS } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; imported?: string; samples?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; imported?: string; samples?: string; demo?: string }> }) {
   const [products, rates, sp] = await Promise.all([getAllProducts(), getStoreRates().catch(() => null), searchParams]);
-  const notice = sp.saved ? `Saved ${sp.saved}. The website shows it within a minute.` : sp.deleted ? 'Product deleted.' : sp.imported ? `Imported ${sp.imported} products.`
+  const notice = sp.demo ? 'This is the read-only demo: nothing was changed.'
+    : sp.saved ? `Saved ${sp.saved}. The website shows it within a minute.` : sp.deleted ? 'Product deleted.' : sp.imported ? `Imported ${sp.imported} products.`
     : sp.samples === 'restored' ? 'The 16 sample pieces are back on the website.'
     : sp.samples?.startsWith('removed-') ? `Removed ${sp.samples.slice(8)} sample pieces. Your own products stay as they are.` : null;
   const sampleIds = new Set(PRODUCTS.map((p) => p.id));
@@ -24,6 +25,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <p className="mt-1 text-sm text-dlv-muted">{products.filter((p) => p.visible).length} shown on the website · prices at today’s rate</p>
         </div>
         <div className="flex gap-2">
+          <a href="/api/admin/export" className="inline-flex h-11 items-center gap-2 rounded-full border border-dlv-ink/20 bg-white px-5 text-sm hover:border-dlv-ink" title="Download every product as Excel. Import it again to restore.">
+            <Download className="h-4 w-4" /> Backup
+          </a>
           <Link href="/admin/products/import" className="inline-flex h-11 items-center gap-2 rounded-full border border-dlv-ink/20 bg-white px-5 text-sm hover:border-dlv-ink">
             <FileSpreadsheet className="h-4 w-4" /> Import from Excel
           </Link>

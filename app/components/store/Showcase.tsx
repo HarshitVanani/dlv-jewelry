@@ -8,6 +8,7 @@ import PieceViewer from './PieceViewer';
 import { useBag } from './BagContext';
 import { CATEGORIES, formatINR, priceOf, renderSrc, type CategoryId, type Product } from '@/lib/catalog';
 import { useCatalog } from '@/lib/catalog-context';
+import { buzz } from '@/lib/haptics';
 
 /**
  * The showcase: a jewellery counter with drawers. Tap a drawer to slide it out;
@@ -24,11 +25,12 @@ export default function Showcase() {
   const { add } = useBag();
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the pointer type is only known in the browser
   useEffect(() => { setTouch(!matchMedia('(hover: hover) and (pointer: fine)').matches); }, []);
 
   const pull = useCallback((id: CategoryId, scroll = false) => {
     setOpen((cur) => (cur === id && !scroll ? null : id));
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch { /* ignore */ }
+    buzz(8);
     if (scroll) setTimeout(() => refs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }, []);
 

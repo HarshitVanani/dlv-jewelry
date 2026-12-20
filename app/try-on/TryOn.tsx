@@ -1,5 +1,10 @@
 'use client';
 
+/* The try-on drives a camera, WebGL and MediaPipe trackers imperatively: effects call the
+   camera/photo routines declared further down, and refs mirror the latest state for the
+   animation loop. These React Compiler rules don't fit that style, so they are off here. */
+/* eslint-disable react-hooks/immutability, react-hooks/refs, react-hooks/set-state-in-effect */
+
 import { useRates } from '@/lib/rates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -75,6 +80,7 @@ export default function TryOn() {
   phaseRef.current = phase;
   modeRef.current = mode;
   const [custom, setCustom] = useState<{ product: Product; code: string } | null>(null);
+  const [autoStart, setAutoStart] = useState(false);
   const product = custom && productId === custom.product.id ? custom.product : byId(productId);
   const choices = [...(custom && mode === 'ring' ? [custom.product] : []), ...PRODUCTS.filter((p) => modeInfo.kinds.includes(p.kind))];
   const mirrored = phase === 'live' && facing === 'user';
@@ -101,8 +107,7 @@ export default function TryOn() {
       setMetal(wantMetal && ['yellow', 'rose', 'white'].includes(wantMetal) ? wantMetal : pick.metal);
     }
     if (q.get('start') === '1') setAutoStart(true);
-  }, []);
-  const [autoStart, setAutoStart] = useState(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- read the link once
   useEffect(() => { if (autoStart) { setAutoStart(false); void startCamera(); } }, [autoStart, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getStage = useCallback(async () => {

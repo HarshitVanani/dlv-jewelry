@@ -40,9 +40,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.vercel
-.env*
+!.env.example
 
-# local test photo uploads (admin panel without Blob)
-/public/_uploads
-/sample-import
+# test output
+/test-results
+/playwright-report
+/blob-report
+
+# downloaded sample photos
+/docs/sample-data/DLV-photos
+/docs/sample-data/DLV-photos.zip

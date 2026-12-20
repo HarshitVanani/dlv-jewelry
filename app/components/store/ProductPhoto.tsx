@@ -16,7 +16,6 @@ export default function ProductPhoto({ product, metal, className = '' }: { produ
   const [shown, setShown] = useState<Record<string, string>>({});
   const src = urls[Math.min(shot, urls.length - 1)];
 
-  useEffect(() => { setShot(0); }, [product.id]);
   useEffect(() => {
     if (view.kind !== 'recolour' || !src) return;
     let live = true;

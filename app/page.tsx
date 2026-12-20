@@ -8,7 +8,7 @@ import TryOnSection from '@/components/store/TryOnSection';
 import GiftFinder from '@/components/store/GiftFinder';
 import LabVsMined from '@/components/store/LabVsMined';
 
-// DLV Jewellery storefront. The previous Dev Labtech homepage now lives at /lab.
+// DLV Jewellery storefront (concept).
 export default function Home() {
   return (
     <main className="bg-dlv-ivory text-dlv-ink overflow-x-clip">

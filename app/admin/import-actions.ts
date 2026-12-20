@@ -1,7 +1,8 @@
 'use server';
 
 import { updateTag } from 'next/cache';
-import { requireAdmin } from '@/lib/server/auth';
+import { logEvent } from '@/lib/server/log';
+import { blockedForDemo, DEMO_MESSAGE, requireAdmin } from '@/lib/server/auth';
 import { query, withTransaction } from '@/lib/server/db';
 import { COLUMNS, productParams, rowToProduct, UPSERT, type ProductRow } from '@/lib/server/catalog';
 import { safeImages } from '@/lib/server/photos';
@@ -15,7 +16,7 @@ const MAX_ROWS = 1000;
 
 /** Save checked rows from a spreadsheet: new codes are added, existing codes updated. All or nothing. */
 export async function commitImport(fileName: string, rows: ImportRow[], replacePhotos: boolean): Promise<ImportResult> {
-  await requireAdmin();
+  if (await blockedForDemo()) return { ok: false, error: DEMO_MESSAGE, created: 0, updated: 0, skipped: [] };
   if (!Array.isArray(rows) || rows.length === 0) return { ok: false, error: 'Nothing to import.', created: 0, updated: 0, skipped: [] };
   if (rows.length > MAX_ROWS) return { ok: false, error: `Up to ${MAX_ROWS} rows at a time, please split the file.`, created: 0, updated: 0, skipped: [] };
 
@@ -63,6 +64,7 @@ export async function commitImport(fileName: string, rows: ImportRow[], replaceP
       return { importId: Number(ins[0].id), created: created.length, updated: previous.length, skipped };
     });
     updateTag('catalog');
+    logEvent('import', { file: String(fileName).slice(0, 80), created: result.created, updated: result.updated, skipped: result.skipped.length });
     return { ok: true, ...result };
   } catch (e) {
     console.error('import failed', e);
@@ -72,7 +74,7 @@ export async function commitImport(fileName: string, rows: ImportRow[], replaceP
 
 /** Put everything back as it was before an import. */
 export async function undoImport(importId: number): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  if (await blockedForDemo()) return { ok: false, error: DEMO_MESSAGE };
   try {
     await withTransaction(async (q) => {
       const rec = (await q<{ created_ids: string[]; previous_rows: ProductRow[]; undone_at: string | null }>('SELECT created_ids, previous_rows, undone_at FROM imports WHERE id = $1 FOR UPDATE', [importId]))[0];

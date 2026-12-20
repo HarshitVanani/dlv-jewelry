@@ -1,18 +1,38 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site-url";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/store/SiteHeader";
 import StoreFooter from "@/components/store/StoreFooter";
 import Loupe from "@/components/store/Loupe";
 import StoreChrome from "@/components/store/StoreChrome";
 import { BagProvider } from "@/components/store/BagContext";
-import { VaultProvider } from "@/context/VaultContext";
 import { CatalogProvider } from "@/lib/catalog-context";
 import { getCatalog } from "@/lib/server/catalog";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+
+// fonts are downloaded at build time and served from this site (no Google request from visitors)
+const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500"], style: ["normal", "italic"], variable: "--font-cormorant", display: "swap" });
+const body = Jost({ subsets: ["latin"], weight: ["300", "400", "500"], variable: "--font-jost", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "DLV Jewellery | Lab-grown diamond jewellery in hallmarked gold",
-  description: "Lab-grown diamond rings, earrings, pendants and bracelets in 14KT and 18KT hallmarked gold, made in Surat by Dev Labtech Venture.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "DLV Jewellery | Lab-grown diamond jewellery in hallmarked gold", template: "%s" },
+  description: "Concept storefront for lab-grown diamond jewellery: 3D ring box, live camera try-on, prices from today's gold rate, and an admin panel with Excel import.",
+  applicationName: "DLV Jewellery",
+  authors: [{ name: "Harshit Vanani", url: "https://github.com/HarshitVanani" }],
+  openGraph: {
+    type: "website",
+    siteName: "DLV Jewellery",
+    title: "DLV Jewellery: lab-grown diamonds, tried on live",
+    description: "3D ring box, camera try-on for rings, earrings, pendants and bracelets, and prices from today's gold rate.",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "DLV Jewellery storefront" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
+
+export const viewport: Viewport = { themeColor: "#2b231e" };
 
 export default async function RootLayout({
   children,
@@ -21,15 +41,8 @@ export default async function RootLayout({
 }>) {
   const products = await getCatalog(); // live products from the database (cached)
   return (
-    <html lang="en" className="scroll-smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" className={`scroll-smooth ${display.variable} ${body.variable}`}>
       <body className="antialiased bg-dlv-ivory text-dlv-ink font-body selection:bg-dlv-champagne/30">
-        <VaultProvider>
           <CatalogProvider products={products}>
           <BagProvider>
             <StoreChrome><SiteHeader /></StoreChrome>
@@ -37,7 +50,8 @@ export default async function RootLayout({
             <StoreChrome><StoreFooter /><Loupe /></StoreChrome>
           </BagProvider>
           </CatalogProvider>
-        </VaultProvider>
+          <Analytics />
+          <SpeedInsights />
       </body>
     </html>
   );

@@ -11,6 +11,8 @@ import type { SilkStage } from '@/lib/three/SilkStage';
  * for phones) it plays as the background. Until then a live 3D scene recreates the
  * opening shot: a solitaire floating in on a golden light trail over cream silk.
  */
+// set NEXT_PUBLIC_HERO_VIDEO=1 once the film files are in /public/hero (see docs/HERO-VIDEO.md)
+const HAS_VIDEO = process.env.NEXT_PUBLIC_HERO_VIDEO === '1';
 const VIDEO = '/hero/dlv-hero.mp4';
 const VIDEO_MOBILE = '/hero/dlv-hero-mobile.mp4';
 const POSTER = '/hero/dlv-hero-poster.jpg';
@@ -24,11 +26,18 @@ function SilkCanvas() {
   useEffect(() => {
     let stage: SilkStage | null = null;
     let alive = true;
-    import('@/lib/three/SilkStage').then(({ SilkStage }) => {
+    // start the 3D scene once the page has painted, so text and buttons appear first
+    const start = () => import('@/lib/three/SilkStage').then(({ SilkStage }) => {
       if (!alive || !host.current) return;
       try { stage = new SilkStage(host.current, sampleById('rg-solitaire-round'), 'yellow'); } catch (e) { console.error(e); }
     });
-    return () => { alive = false; stage?.dispose(); };
+    const idle = typeof window.requestIdleCallback === 'function'; // not in older Safari
+    const id = idle ? window.requestIdleCallback(() => void start(), { timeout: 1200 }) : window.setTimeout(() => void start(), 300);
+    return () => {
+      alive = false;
+      if (idle) window.cancelIdleCallback(id); else clearTimeout(id);
+      stage?.dispose();
+    };
   }, []);
   return <div ref={host} className="absolute inset-0 silk" aria-hidden="true" />;
 }
@@ -37,6 +46,7 @@ export default function HeroSection() {
   const [video, setVideo] = useState<string | null | undefined>(undefined); // undefined = checking
 
   useEffect(() => {
+    if (!HAS_VIDEO) { setVideo(null); return; } // eslint-disable-line react-hooks/set-state-in-effect -- no film: show the 3D scene
     (async () => {
       const phone = matchMedia('(max-width: 820px)').matches;
       if (phone && (await exists(VIDEO_MOBILE))) return setVideo(VIDEO_MOBILE);

@@ -18,7 +18,6 @@ const LINKS = [
   { href: '/#showcase', label: 'Bracelets', drawer: 'bracelets' },
   { href: '/try-on', label: 'Try on' },
   { href: '/custom-builder', label: 'Custom design' },
-  { href: '/lab', label: 'The lab' },
 ];
 
 /** Opens a showcase drawer from anywhere on the page. */

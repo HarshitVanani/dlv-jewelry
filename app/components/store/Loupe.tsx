@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { buzz } from '@/lib/haptics';
 
 /**
  * A jeweller's loupe. Any element with a `data-loupe` attribute that contains an
@@ -59,7 +60,7 @@ export default function Loupe() {
         touchMode = true;
         t.dataset.held = '1';
         place(t, p.clientX, p.clientY);
-        if (navigator.vibrate) try { navigator.vibrate(14); } catch { /* ignore */ }
+        buzz(14);
       }, 280);
     };
     const onTouchMove = (e: TouchEvent) => {

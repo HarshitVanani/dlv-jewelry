@@ -1,7 +1,9 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { adminConfigured, endSession, passwordMatches, requireAdmin, startSession } from '@/lib/server/auth';
+import { adminConfigured, blockedForDemo, DEMO_MESSAGE, demoEnabled, endSession, passwordMatches, startSession } from '@/lib/server/auth';
+import { clearFailures, clientIp, lockedFor, recordFailure } from '@/lib/server/ratelimit';
+import { logEvent } from '@/lib/server/log';
 import { setSetting } from '@/lib/server/db';
 import { DEFAULT_RATES, type RateSettings } from '@/lib/server/rates';
 
@@ -9,12 +11,30 @@ export type FormState = { ok?: boolean; error?: string; message?: string } | nul
 
 export async function login(_prev: FormState, form: FormData): Promise<FormState> {
   if (!adminConfigured()) return { error: 'The admin panel is not set up yet (ADMIN_PASSWORD and ADMIN_SECRET).' };
+  const ip = await clientIp();
+  const wait = await lockedFor(ip).catch(() => 0);
+  if (wait) {
+    logEvent('login.blocked', { ip });
+    return { error: `Too many wrong passwords. Try again in ${wait} minute${wait > 1 ? 's' : ''}.` };
+  }
   const pw = String(form.get('password') ?? '');
   if (!passwordMatches(pw)) {
+    await recordFailure(ip).catch(() => {});
+    logEvent('login.failed', { ip });
     await new Promise((r) => setTimeout(r, 900)); // slow down guessing
     return { error: 'Wrong password.' };
   }
-  await startSession();
+  await clearFailures(ip).catch(() => {});
+  logEvent('login.ok', { ip, role: 'owner' });
+  await startSession('owner');
+  redirect('/admin');
+}
+
+/** Read-only demo of the admin panel (only when ADMIN_DEMO is set). */
+export async function demoLogin() {
+  if (!demoEnabled()) redirect('/admin/login');
+  logEvent('login.ok', { ip: await clientIp(), role: 'demo' });
+  await startSession('demo');
   redirect('/admin');
 }
 
@@ -29,7 +49,7 @@ const num = (v: FormDataEntryValue | null) => {
 };
 
 export async function saveRates(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  if (await blockedForDemo()) return { error: DEMO_MESSAGE };
   const mode = form.get('mode') === 'auto' ? 'auto' : 'manual';
   const s: RateSettings = {
     mode,

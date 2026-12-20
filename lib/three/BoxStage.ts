@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { Metal, Product } from '@/lib/catalog';
 import { buildJewel, disposeJewel, type Jewel } from './jewels';
+import { buzz } from '@/lib/haptics';
 import {
   createStudioEnvironment, velvetMaterial, satinMaterial, metalMaterial, setMetal,
   contactShadowTexture, glintTexture,
@@ -223,7 +224,7 @@ export class BoxStage {
   }
 
   setMetal(m: Metal) { if (this.jewel) setMetal(this.jewel.userData.metal, m); }
-  open() { this.target = 1; this.opts.onOpenChange?.(true); this.loop(); if (navigator.vibrate) try { navigator.vibrate([6, 30, 6]); } catch { /* ignore */ } }
+  open() { this.target = 1; this.opts.onOpenChange?.(true); this.loop(); buzz([6, 30, 6]); }
   close() { this.target = 0; this.opts.onOpenChange?.(false); this.loop(); }
   toggle() { if (this.target > 0) this.close(); else this.open(); }
   get isOpen() { return this.target > 0; }

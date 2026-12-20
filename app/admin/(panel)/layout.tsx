@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ExternalLink, LogOut } from 'lucide-react';
-import { requireAdmin } from '@/lib/server/auth';
+import { getRole, requireAdmin } from '@/lib/server/auth';
 import { logout } from '../actions';
 import AdminNav from './AdminNav';
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: 'Admin | DLV Jewellery', robots: { in
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
+  const demo = (await getRole()) === 'demo';
   return (
     <div className="min-h-screen bg-[#f4efe7] text-dlv-ink font-body">
       <header className="sticky top-0 z-30 border-b border-black/5 bg-dlv-ink text-dlv-ivory">
@@ -29,6 +30,11 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </div>
         </div>
         <AdminNav />
+        {demo && (
+          <p role="status" className="bg-dlv-champagne px-4 py-2 text-center text-[13px] text-dlv-ink">
+            Read-only demo: look around freely. Saving, importing and deleting are switched off.
+          </p>
+        )}
       </header>
       <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-10">{children}</main>
     </div>

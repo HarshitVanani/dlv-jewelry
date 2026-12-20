@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { adminConfigured, isAdmin } from '@/lib/server/auth';
+import { adminConfigured, demoEnabled, isAdmin } from '@/lib/server/auth';
+import { demoLogin } from '../actions';
 import { hasDatabase } from '@/lib/server/db';
 import LoginForm from './LoginForm';
 
@@ -31,6 +32,15 @@ export default async function LoginPage() {
             </div>
           )}
         </div>
+        {ready && demoEnabled() && (
+          <form action={demoLogin} className="mt-5 text-center font-body">
+            <p className="text-sm text-dlv-ivory/70">Just looking around?</p>
+            <button type="submit" className="mt-2 inline-flex h-11 items-center rounded-full border border-dlv-champagne/60 px-6 text-[13px] tracking-[0.12em] uppercase text-dlv-champagne hover:bg-dlv-champagne hover:text-dlv-ink transition">
+              Open the read-only demo
+            </button>
+            <p className="mt-2 text-xs text-dlv-ivory/65">See every admin screen. Nothing you do there is saved.</p>
+          </form>
+        )}
       </div>
     </main>
   );

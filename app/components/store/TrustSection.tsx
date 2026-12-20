@@ -43,6 +43,7 @@ function Counter({ value, suffix, decimals = 0, run }: { value: number; suffix: 
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!run) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion: show the final number at once
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(value); return; }
     let raf = 0;
     const t0 = performance.now(), dur = 1600;

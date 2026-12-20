@@ -78,7 +78,7 @@ export function autoMap(headers: string[], sample: Record<string, string>[]): Re
   return out;
 }
 
-export interface MappedRow { raw: Raw; photoNames: string[]; notes: string[] }
+export interface MappedRow { raw: Raw; photoNames: string[]; photoUrls: string[]; notes: string[] }
 
 /** One sheet row → raw product fields (plus photo file names and notes about derived values). */
 export function mapRow(row: Record<string, string>, map: Record<string, FieldKey | ''>): MappedRow {
@@ -108,8 +108,13 @@ export function mapRow(row: Record<string, string>, map: Record<string, FieldKey
     if (w > 0 && t >= 0) { raw.makingPerGram = String(Math.round(t / w)); notes.push(`Making ₹${raw.makingPerGram}/g = ₹${t.toLocaleString('en-IN')} ÷ ${w} g`); }
   }
   if (by.price) notes.push('Price column not used: prices follow today’s gold rate');
-  const photoNames = (by.photos ?? '').split(/[,;|\n]+/).map((x) => x.trim()).filter(Boolean);
-  return { raw, photoNames, notes };
+  const listed = (by.photos ?? '').split(/[,;|\n]+/).map((x) => x.trim()).filter(Boolean);
+  // web addresses (from a backup export) are used as they are; anything else is a file name to match
+  const isUrl = (x: string) => /^https:\/\//.test(x) || x.startsWith('/_uploads/');
+  const photoUrls = listed.filter(isUrl);
+  const photoNames = listed.filter((x) => !isUrl(x));
+  if (photoUrls.length) notes.push(`${photoUrls.length} photo${photoUrls.length > 1 ? 's' : ''} from the backup kept`);
+  return { raw, photoNames, photoUrls, notes };
 }
 
 /** Which uploaded photos belong to a product: listed names, or files named after its code (RG-101, RG-101-2, RG-101 (3)…). */
