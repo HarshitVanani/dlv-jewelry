@@ -63,9 +63,9 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
               const can3d = !photos.length || product.stoneCarat > 0;
               const box = 'h-[52svh] sm:h-[min(78vh,720px)] w-full bg-[#ece2d3]';
               return (
-                <div className="relative">
+                <div className="relative sm:h-full">
                   {photos.length && view === 'photo'
-                    ? <ProductPhoto product={product} metal={metal} className={box} />
+                    ? <ProductPhoto product={product} metal={metal} className="h-[52svh] sm:h-full sm:min-h-[min(78vh,720px)] w-full bg-[#ece2d3]" />
                     : <RingBoxCanvas key={product.id} product={product} metal={metal} className={box} />}
                   {photos.length > 0 && can3d && (
                     <div className="absolute top-4 left-4 flex rounded-full bg-white/85 p-1 font-body text-[11px] tracking-[0.2em] uppercase shadow">
