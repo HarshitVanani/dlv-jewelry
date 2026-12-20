@@ -45,3 +45,4 @@ next-env.d.ts
 
 # local test photo uploads (admin panel without Blob)
 /public/_uploads
+/sample-import

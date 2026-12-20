@@ -99,15 +99,26 @@ export async function readSpreadsheet(file: File): Promise<Sheet> {
   } catch {
     throw new Error('This Excel file could not be opened. Try saving it again as .xlsx, or as CSV.');
   }
-  // the sheet with the most filled rows
-  const ws = [...wb.worksheets].sort((a, b) => b.actualRowCount - a.actualRowCount)[0];
-  if (!ws) throw new Error('The file has no sheets.');
-  const grid: string[][] = [];
-  ws.eachRow({ includeEmpty: true }, (row, r) => {
-    const cells: string[] = [];
-    row.eachCell({ includeEmpty: true }, (cell, c) => { cells[c - 1] = cellText(cell.value); });
-    grid[r - 1] = Array.from(cells, (c) => c ?? '');
-  });
+  // the sheet whose header row looks most like a product list (a "credits" or
+  // "notes" sheet next to it must not win just because it is longer)
+  type WS = (typeof wb.worksheets)[number];
+  const gridOf = (w: WS) => {
+    const g: string[][] = [];
+    w.eachRow({ includeEmpty: true }, (row, r) => {
+      const cells: string[] = [];
+      row.eachCell({ includeEmpty: true }, (cell, c) => { cells[c - 1] = cellText(cell.value); });
+      g[r - 1] = Array.from(cells, (c) => c ?? '');
+    });
+    return g;
+  };
+  const known = new Set(FIELDS.flatMap((f) => f.syn));
+  const hitsOf = (g: string[][]) => Math.max(0, ...g.slice(0, 15).map((r) => r.filter((c) => known.has(c.toLowerCase().replace(/[^a-z0-9]/g, ''))).length));
+  const ranked = wb.worksheets.filter((w) => w.state !== 'hidden' && w.actualRowCount > 0)
+    .map((w) => { const g = gridOf(w); return { w, g, hits: hitsOf(g) }; })
+    .sort((a, b) => b.hits - a.hits || b.w.actualRowCount - a.w.actualRowCount);
+  if (!ranked.length) throw new Error('The file has no sheets.');
+  const ws = ranked[0].w;
+  const grid = ranked[0].g;
   for (let i = 0; i < grid.length; i++) grid[i] = grid[i] ?? [];
 
   // photos pasted into the sheet, by the row their top-left corner sits in
