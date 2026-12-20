@@ -45,7 +45,7 @@ export default async function Overview() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-dlv-muted">Products, banners, reviews, enquiries and settings are being added to this panel next.</p>
+        <p className="mt-3 text-xs text-dlv-muted">Banners, reviews, enquiries and settings are being added to this panel next.</p>
       </div>
     </div>
   );

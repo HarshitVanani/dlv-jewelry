@@ -6,17 +6,20 @@ import Loupe from "@/components/store/Loupe";
 import StoreChrome from "@/components/store/StoreChrome";
 import { BagProvider } from "@/components/store/BagContext";
 import { VaultProvider } from "@/context/VaultContext";
+import { CatalogProvider } from "@/lib/catalog-context";
+import { getCatalog } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "DLV Jewellery | Lab-grown diamond jewellery in hallmarked gold",
   description: "Lab-grown diamond rings, earrings, pendants and bracelets in 14KT and 18KT hallmarked gold, made in Surat by Dev Labtech Venture.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const products = await getCatalog(); // live products from the database (cached)
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -27,11 +30,13 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-dlv-ivory text-dlv-ink font-body selection:bg-dlv-champagne/30">
         <VaultProvider>
+          <CatalogProvider products={products}>
           <BagProvider>
             <StoreChrome><SiteHeader /></StoreChrome>
             {children}
             <StoreChrome><StoreFooter /><Loupe /></StoreChrome>
           </BagProvider>
+          </CatalogProvider>
         </VaultProvider>
       </body>
     </html>

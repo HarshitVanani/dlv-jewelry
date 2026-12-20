@@ -6,7 +6,8 @@ import { motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import PieceViewer from './PieceViewer';
 import { useBag } from './BagContext';
-import { CATEGORIES, formatINR, PRODUCTS, priceOf, renderSrc, type CategoryId, type Product } from '@/lib/catalog';
+import { CATEGORIES, formatINR, priceOf, renderSrc, type CategoryId, type Product } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 
 /**
  * The showcase: a jewellery counter with drawers. Tap a drawer to slide it out;
@@ -15,6 +16,7 @@ import { CATEGORIES, formatINR, PRODUCTS, priceOf, renderSrc, type CategoryId, t
  */
 export default function Showcase() {
   useRates(); // re-render when live gold rates arrive
+  const { products: PRODUCTS } = useCatalog();
   const [open, setOpen] = useState<CategoryId | null>('rings');
   const [viewing, setViewing] = useState<Product | null>(null);
   const [added, setAdded] = useState<Record<string, boolean>>({});

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { byId } from '@/lib/catalog';
+import { sampleById } from '@/lib/catalog';
 
 /**
  * Developer tool: renders the "Every piece, understood" frames from the 3D ring.
@@ -19,7 +19,7 @@ export default function SequencePage() {
     setBusy(true);
     await new Promise((r) => setTimeout(r, 50));
     const { renderAssemblyFrames } = await import('@/lib/three/renderProduct');
-    const f = renderAssemblyFrames(byId('rg-solitaire-round'), COUNT, SIZE, BG);
+    const f = renderAssemblyFrames(sampleById('rg-solitaire-round'), COUNT, SIZE, BG);
     (window as unknown as { __frames: string[] }).__frames = f;
     setFrames(f);
     setBusy(false);

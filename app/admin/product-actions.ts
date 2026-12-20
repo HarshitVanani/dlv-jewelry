@@ -1,0 +1,65 @@
+'use server';
+
+import { updateTag } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireAdmin } from '@/lib/server/auth';
+import { query } from '@/lib/server/db';
+import { getProduct, productParams, UPSERT } from '@/lib/server/catalog';
+import { checkProduct, type Raw } from '@/lib/admin/product-input';
+import type { FormState } from './actions';
+import { safeImages } from '@/lib/server/photos';
+
+const FIELDS = ['id', 'name', 'kind', 'shape', 'metal', 'karat', 'goldWeight', 'stoneCarat', 'stoneCount', 'stoneValue', 'makingPerGram', 'tag', 'description', 'stock', 'halo', 'pave', 'sides', 'flower', 'accent', 'centre'] as const;
+
+function cleanImages(v: FormDataEntryValue | null): string[] {
+  try { return safeImages(JSON.parse(String(v ?? '[]'))); } catch { return []; }
+}
+
+export async function saveProduct(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const original = String(form.get('originalId') ?? '');
+  const existing = original ? await getProduct(original) : null;
+  if (original && !existing) return { error: 'This product no longer exists.' };
+
+  const raw: Raw = {};
+  for (const f of FIELDS) { const v = form.get(f); if (v !== null) (raw as Record<string, unknown>)[f] = v; }
+  for (const f of ['halo', 'pave', 'sides', 'flower'] as const) raw[f] = form.get(f) === 'on' ? 'yes' : 'no';
+  raw.visible = form.get('visible') === 'on' ? 'yes' : 'no';
+
+  const res = checkProduct(raw, existing);
+  if (!res.product) return { error: res.errors.join(' · ') };
+  const p = { ...res.product, images: cleanImages(form.get('images')) };
+
+  if (!existing) {
+    if (!p.id) return { error: 'Give the product a code (e.g. RG-101).' };
+    const clash = await getProduct(p.id);
+    if (clash) return { error: `Code ${p.id} is already used by “${clash.name}”. Choose another code.` };
+  }
+  try {
+    const sort = existing ? existing.sort : (await query<{ n: number }>('SELECT COALESCE(MAX(sort), 0) + 10 AS n FROM products'))[0].n;
+    await query(UPSERT, productParams(p, { visible: p.visible, sort }));
+    await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', [existing ? 'product:edit' : 'product:add', JSON.stringify({ id: p.id })]);
+  } catch (e) {
+    console.error(e);
+    return { error: 'Could not save. Please try again.' };
+  }
+  updateTag('catalog');
+  redirect(`/admin/products?saved=${encodeURIComponent(p.id)}`);
+}
+
+export async function setVisible(id: string, visible: boolean) {
+  await requireAdmin();
+  await query('UPDATE products SET visible = $2, updated_at = now() WHERE id = $1', [id, visible]);
+  await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['product:visible', JSON.stringify({ id, visible })]);
+  updateTag('catalog');
+}
+
+export async function deleteProduct(id: string) {
+  await requireAdmin();
+  const p = await getProduct(id);
+  if (!p) return;
+  await query('DELETE FROM products WHERE id = $1', [id]);
+  await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['product:delete', JSON.stringify(p)]);
+  updateTag('catalog');
+  redirect('/admin/products?deleted=1');
+}

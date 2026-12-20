@@ -4,7 +4,8 @@ import { useRates } from '@/lib/rates';
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles } from 'lucide-react';
-import { PRODUCTS, formatINR, priceOf, renderSrc, type Product } from '@/lib/catalog';
+import { formatINR, priceOf, renderSrc, type Product } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 import PieceViewer from './PieceViewer';
 
 /** Three quick questions → three pieces that fit. */
@@ -57,6 +58,7 @@ function score(p: Product, o: Occasion, b: Budget, s: Style): number {
 
 export default function GiftFinder() {
   useRates(); // re-render when live gold rates arrive
+  const { products: PRODUCTS } = useCatalog();
   const [answers, setAnswers] = useState<{ occasion?: Occasion; budget?: Budget; style?: Style }>({});
   const [step, setStep] = useState(0);
   const [viewing, setViewing] = useState<Product | null>(null);
@@ -66,7 +68,7 @@ export default function GiftFinder() {
     const { occasion, budget, style } = answers;
     if (!occasion || !budget || !style) return [];
     return [...PRODUCTS].map((p) => ({ p, n: score(p, occasion, budget, style) })).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.p);
-  }, [answers]);
+  }, [answers, PRODUCTS]);
 
   const choose = (key: string, id: string) => {
     setAnswers((a) => ({ ...a, [key]: id }));

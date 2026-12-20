@@ -2,7 +2,8 @@
 
 import { useActionState, useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
-import { PRODUCTS, formatINR, priceOf } from '@/lib/catalog';
+import { formatINR, priceOf } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 import { saveRates, type FormState } from '../../actions';
 import type { Market, RateSettings } from '@/lib/server/rates';
 
@@ -10,6 +11,7 @@ const KARATS: [string, number][] = [['22KT', 916], ['18KT', 750], ['14KT', 585]]
 
 export default function RatesForm({ initial, market, feedConfigured }: { initial: RateSettings; market: Market | null; feedConfigured: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveRates, null);
+  const { products: PRODUCTS } = useCatalog();
   const [mode, setMode] = useState<RateSettings['mode']>(initial.mode);
   const [gold, setGold] = useState(String(initial.manualGold24));
   const [silver, setSilver] = useState(String(initial.manualSilver));
@@ -22,7 +24,7 @@ export default function RatesForm({ initial, market, feedConfigured }: { initial
   const silverG = autoOk ? (market!.silver ?? n(silver)) + n(pSilver) : n(silver);
 
   // three sample products, to show what customers will see
-  const samples = useMemo(() => [PRODUCTS[0], PRODUCTS.find((p) => p.kind === 'studs'), PRODUCTS.find((p) => p.kind === 'bracelet')].filter(Boolean).slice(0, 3), []);
+  const samples = useMemo(() => [PRODUCTS[0], PRODUCTS.find((p) => p.kind === 'studs'), PRODUCTS.find((p) => p.kind === 'bracelet')].filter(Boolean).slice(0, 3), [PRODUCTS]);
 
   const field = 'mt-1.5 h-12 w-full rounded-lg border border-black/15 bg-white px-4 text-lg tabular-nums';
 

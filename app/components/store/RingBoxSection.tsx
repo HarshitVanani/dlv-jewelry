@@ -1,37 +1,46 @@
 'use client';
 
 import { useRates } from '@/lib/rates';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import RingBoxCanvas, { type RingBoxHandle } from './RingBoxCanvas';
 import { useBag } from './BagContext';
-import { byId, formatINR, HERO_PICKS, METAL_LABEL, priceOf, type Metal } from '@/lib/catalog';
+import { formatINR, HERO_PICKS, METAL_LABEL, priceOf, type Metal, type Product } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 
-const SLIDES = [
-  { id: HERO_PICKS[0], kicker: 'Bestseller · Bridal' },
-  { id: HERO_PICKS[1], kicker: 'New in · Everyday luxury' },
-  { id: HERO_PICKS[2], kicker: 'The trilogy · Past, present, future' },
-];
+const KICKERS = ['Bestseller · Bridal', 'New in · Everyday luxury', 'The trilogy · Past, present, future'];
+
+/** The three rings in the box: the usual picks, topped up with other rings if any were removed. */
+function pickSlides(products: Product[], byId: (id: string) => Product | undefined) {
+  const picks = HERO_PICKS.map((id) => byId(id)).filter((p): p is Product => !!p);
+  for (const p of products) if (picks.length < 3 && p.kind === 'ring' && !picks.includes(p)) picks.push(p);
+  return picks.map((p, k) => ({ id: p.id, p, kicker: KICKERS[k] ?? 'From the collection' }));
+}
 
 const SWATCH: Record<Metal, string> = { yellow: '#e2b65e', rose: '#e6a088', white: '#d9dbe0' };
 
 export default function RingBoxSection() {
   useRates(); // re-render when live gold rates arrive
+  const { products, byId } = useCatalog();
+  const SLIDES = useMemo(() => pickSlides(products, byId), [products, byId]);
   const [i, setI] = useState(0);
-  const [metal, setMetal] = useState<Metal>(byId(SLIDES[0].id).metal);
+  const [metal, setMetal] = useState<Metal>(SLIDES[0]?.p.metal ?? 'yellow');
   const [isOpen, setIsOpen] = useState(false);
   const [added, setAdded] = useState(false);
   const box = useRef<RingBoxHandle>(null);
   const { add } = useBag();
-  const p = byId(SLIDES[i].id);
+  const cur = SLIDES[Math.min(i, SLIDES.length - 1)];
+  const p = cur?.p;
 
   const go = (d: number) => {
     const n = (i + d + SLIDES.length) % SLIDES.length;
     setI(n);
-    setMetal(byId(SLIDES[n].id).metal);
+    setMetal(SLIDES[n].p.metal);
     setAdded(false);
   };
+
+  if (!p) return null; // no rings in the shop right now
 
   return (
     <section id="ring-box" className="relative bg-[#ece2d3] text-dlv-ink overflow-hidden grain scroll-mt-20">
@@ -58,7 +67,7 @@ export default function RingBoxSection() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              <p className="font-body text-[11px] tracking-[0.38em] uppercase text-dlv-gold">{SLIDES[i].kicker}</p>
+              <p className="font-body text-[11px] tracking-[0.38em] uppercase text-dlv-gold">{cur?.kicker}</p>
               <h2 className="font-display mt-4 text-[clamp(42px,5.6vw,78px)] font-light leading-[1.0]">
                 {p.name.split(' ').slice(0, -1).join(' ')}{' '}
                 <em className="text-dlv-gold">{p.name.split(' ').slice(-1)}</em>

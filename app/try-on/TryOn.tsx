@@ -4,7 +4,8 @@ import { useRates } from '@/lib/rates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Camera, ImageUp, RefreshCw, Rotate3D, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
-import { PRODUCTS, byId, formatINR, priceOf, renderSrc, type Metal, type Product } from '@/lib/catalog';
+import { formatINR, priceOf, renderSrc, sampleById, type Metal, type Product } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 import { whatsappLink } from '@/lib/site';
 import { decodeSpec, specToProduct } from '@/lib/custom';
 import PriceBreakdown from '@/components/store/PriceBreakdown';
@@ -40,6 +41,8 @@ const CAPTURE_FPS = 14;
 
 export default function TryOn() {
   useRates(); // re-render when live gold rates arrive
+  const { products: PRODUCTS, byId: liveById } = useCatalog();
+  const byId = (id: string) => liveById(id) ?? sampleById(id); // a piece removed from the shop still opens (as the sample)
   const [mode, setMode] = useState<Mode>('ring');
   const [productId, setProductId] = useState('rg-solitaire-round');
   const [metal, setMetal] = useState<Metal>('yellow');
@@ -287,7 +290,8 @@ export default function TryOn() {
 
   const pickMode = (m: Mode) => {
     setMode(m);
-    const first = PRODUCTS.find((p) => MODES.find((x) => x.id === m)!.kinds.includes(p.kind))!;
+    const kinds = MODES.find((x) => x.id === m)!.kinds;
+    const first = PRODUCTS.find((p) => kinds.includes(p.kind)) ?? sampleById(({ ring: 'rg-solitaire-round', bracelet: 'br-tennis-classic', earrings: 'er-studs-round', necklace: 'pd-halo-round' } as const)[m]);
     setProductId(first.id);
     setMetal(first.metal);
   };

@@ -7,7 +7,8 @@ import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, ShoppingBag, X, Minus, Plus } from 'lucide-react';
 import { useBag } from './BagContext';
-import { byId, formatINR, METAL_LABEL, priceOf, renderSrc } from '@/lib/catalog';
+import { formatINR, METAL_LABEL, priceOf, renderSrc } from '@/lib/catalog';
+import { useCatalog } from '@/lib/catalog-context';
 import { whatsappLink } from '@/lib/site';
 
 const LINKS = [
@@ -26,6 +27,7 @@ export const openDrawer = (id: string) => window.dispatchEvent(new CustomEvent('
 
 export default function SiteHeader() {
   useRates(); // re-render when live gold rates arrive
+  const { byId } = useCatalog();
   const { count, pulse, open, setOpen, lines, setQty, total } = useBag();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -40,8 +42,9 @@ export default function SiteHeader() {
   const order = () => {
     const text = ['Hello DLV, I would like to order:', ...lines.map((l) => {
       const p = byId(l.id);
+      if (!p) return '';
       return `• ${p.name} (${p.id}), ${p.karat}KT ${METAL_LABEL[l.metal]}${l.size ? `, ring size ${l.size}` : ''} × ${l.qty} — ${formatINR(priceOf(p) * l.qty)}`;
-    }), `Total: ${formatINR(total)}`].join('\n');
+    }), `Total: ${formatINR(total)}`].filter(Boolean).join('\n');
     window.open(whatsappLink(text), '_blank', 'noopener');
   };
 
@@ -130,6 +133,7 @@ export default function SiteHeader() {
                 {lines.length === 0 && <p className="font-body text-black/55 py-12 text-center">Your bag is empty. Open a drawer in the showcase to find something you love.</p>}
                 {lines.map((l) => {
                   const p = byId(l.id);
+                  if (!p) return null;
                   return (
                     <div key={l.key} className="flex gap-4 py-5 border-b border-black/10">
                       <div className="velvet h-20 w-20 shrink-0 rounded-md overflow-hidden relative">

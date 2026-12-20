@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { byId } from '@/lib/catalog';
+import { sampleById } from '@/lib/catalog';
 import type { SilkStage } from '@/lib/three/SilkStage';
 
 /**
@@ -26,7 +26,7 @@ function SilkCanvas() {
     let alive = true;
     import('@/lib/three/SilkStage').then(({ SilkStage }) => {
       if (!alive || !host.current) return;
-      try { stage = new SilkStage(host.current, byId('rg-solitaire-round'), 'yellow'); } catch (e) { console.error(e); }
+      try { stage = new SilkStage(host.current, sampleById('rg-solitaire-round'), 'yellow'); } catch (e) { console.error(e); }
     });
     return () => { alive = false; stage?.dispose(); };
   }, []);

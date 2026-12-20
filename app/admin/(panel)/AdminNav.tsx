@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 export const SECTIONS = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/rates', label: 'Gold rate' },
-  { href: '/admin/products', label: 'Products', soon: true },
+  { href: '/admin/products', label: 'Products' },
   { href: '/admin/banners', label: 'Banners & offers', soon: true },
   { href: '/admin/reviews', label: 'Reviews', soon: true },
   { href: '/admin/enquiries', label: 'Enquiries', soon: true },

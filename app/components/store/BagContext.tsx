@@ -1,8 +1,9 @@
 'use client';
 
+import { useCatalog } from '@/lib/catalog-context';
 import { useRates } from '@/lib/rates';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { byId, priceOf, type Metal } from '@/lib/catalog';
+import { priceOf, type Metal } from '@/lib/catalog';
 
 export interface BagLine { key: string; id: string; metal: Metal; size?: string; qty: number }
 
@@ -22,6 +23,7 @@ const STORE_KEY = 'dlv-bag-v1';
 
 export function BagProvider({ children }: { children: ReactNode }) {
   const rates = useRates(); // bag total follows the live gold rate
+  const { byId } = useCatalog();
   const [lines, setLines] = useState<BagLine[]>([]);
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(0);
@@ -29,7 +31,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORE_KEY);
-      if (saved) setLines(JSON.parse(saved).filter((l: BagLine) => { try { return !!byId(l.id); } catch { return false; } }));
+      if (saved) setLines(JSON.parse(saved).filter((l: BagLine) => !!byId(l.id))); // drop pieces no longer sold
     } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
@@ -53,9 +55,9 @@ export function BagProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => {
     const count = lines.reduce((s, l) => s + l.qty, 0);
-    const total = lines.reduce((s, l) => s + l.qty * priceOf(byId(l.id)), 0);
+    const total = lines.reduce((s, l) => { const p = byId(l.id); return p ? s + l.qty * priceOf(p) : s; }, 0);
     return { lines, count, total, add, setQty, open, setOpen, pulse };
-  }, [lines, add, setQty, open, pulse, rates.gold24]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lines, add, setQty, open, pulse, rates.gold24, byId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

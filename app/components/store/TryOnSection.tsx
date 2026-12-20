@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Camera, ShieldCheck } from 'lucide-react';
-import { byId, renderSrc } from '@/lib/catalog';
+import { sampleById, renderSrc } from '@/lib/catalog';
 
 /** Home-page entry to the virtual try-on: pick a type and the camera opens. */
 const TILES = [
@@ -36,7 +36,7 @@ export default function TryOnSection() {
             <Link key={t.m} href={`/try-on?m=${t.m}&start=1`}
               className="group relative overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-4 sm:p-6 transition hover:bg-white/[0.1] hover:ring-dlv-gold/50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={renderSrc(byId(t.product))} alt="" loading="lazy"
+              <img src={renderSrc(sampleById(t.product))} alt="" loading="lazy"
                 className="mx-auto aspect-square w-[78%] object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)] transition duration-500 group-hover:scale-105" />
               <div className="mt-3 flex items-end justify-between gap-2">
                 <div>

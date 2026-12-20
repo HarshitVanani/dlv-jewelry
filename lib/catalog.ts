@@ -16,7 +16,7 @@ export interface Product {
   kind: Kind;
   shape: Shape;
   metal: Metal;
-  karat: 14 | 18;
+  karat: 14 | 18 | 22;
   goldWeight: number; // grams
   stoneCarat: number; // total lab-grown diamond weight
   stoneCount: number;
@@ -33,6 +33,12 @@ export interface Product {
   };
   tag?: 'New' | 'Bestseller';
   description: string;
+  /** Owner's photos (uploaded in the admin panel). The first one is the main photo. */
+  images?: string[];
+  /** True for the built-in samples that have a studio render in /public/renders. */
+  render?: boolean;
+  /** Pieces in stock (null/undefined = not tracked). */
+  stock?: number | null;
 }
 
 /** Sample 24KT rate (₹/g): Ahmedabad market rate on 13 Dec 2026. Live rates replace it (see lib/rates.ts). */
@@ -73,7 +79,8 @@ export function priceBreakdown(p: Product, rate24k = goldRate24()) {
 
 export const formatINR = (n: number) => '₹' + n.toLocaleString('en-IN');
 
-export const renderSrc = (p: Product) => `/renders/${p.id}.webp`;
+/** Main picture of a product: the owner's photo, else the studio render, else a neutral placeholder. */
+export const renderSrc = (p: Product) => p.images?.[0] ?? (p.render !== false && SAMPLE_IDS.has(p.id) ? `/renders/${p.id}.webp` : '/renders/placeholder.svg');
 
 export const CATEGORIES: { id: CategoryId; name: string; line: string }[] = [
   { id: 'rings', name: 'Rings', line: 'Solitaires, halos and bands' },
@@ -82,6 +89,7 @@ export const CATEGORIES: { id: CategoryId; name: string; line: string }[] = [
   { id: 'bracelets', name: 'Bracelets', line: 'Tennis lines' },
 ];
 
+/** Built-in sample products. The live shop reads its products from the database (seeded with these). */
 export const PRODUCTS: Product[] = [
   // Rings
   { id: 'rg-halo-round', name: 'Majestic Halo Ring', category: 'rings', kind: 'ring', shape: 'round', metal: 'rose', karat: 14, goldWeight: 2.6, stoneCarat: 1.42, stoneCount: 17, stoneValue: 42000, makingPerGram: 1400, opts: { halo: true }, tag: 'Bestseller', description: 'A round brilliant lab-grown diamond circled by a halo of sixteen smaller stones.' },
@@ -105,6 +113,9 @@ export const PRODUCTS: Product[] = [
   { id: 'br-tennis-sapphire', name: 'Sapphire Accent Tennis', category: 'bracelets', kind: 'bracelet', shape: 'round', metal: 'yellow', karat: 14, goldWeight: 9.2, stoneCarat: 4.6, stoneCount: 26, stoneValue: 88000, makingPerGram: 1150, opts: { accent: 'sapphire' }, tag: 'New', description: 'Diamonds with a blue sapphire at every third link.' },
 ];
 
-export const byId = (id: string) => PRODUCTS.find((p) => p.id === id)!;
+const SAMPLE_IDS = new Set(PRODUCTS.map((p) => p.id));
+
+/** A built-in sample by id (used for 3D scenes that always need a model, and dev tools). */
+export const sampleById = (id: string) => PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0];
 
 export const HERO_PICKS = ['rg-halo-round', 'rg-oval-pave', 'rg-emerald-trilogy'];
