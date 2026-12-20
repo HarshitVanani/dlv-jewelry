@@ -4,7 +4,7 @@
  * Browser side of photo uploads: shrink a phone photo to a web-friendly size
  * (longest side 1600 px, JPEG ~85%) and send it to /api/admin/upload.
  */
-export async function shrinkPhoto(file: File, maxSide = 1600, quality = 0.85): Promise<File> {
+export async function shrinkPhoto(file: File, maxSide = 1600, quality = 0.85, keepAlpha = false): Promise<File> {
   if (!file.type.startsWith('image/')) throw new Error(`${file.name} is not a photo`);
   let bmp: ImageBitmap;
   try {
@@ -18,18 +18,19 @@ export async function shrinkPhoto(file: File, maxSide = 1600, quality = 0.85): P
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#ffffff'; // transparent PNGs get a clean white background
-  g.fillRect(0, 0, w, h);
+  if (!keepAlpha) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); } // transparent PNGs get a clean white background
   g.imageSmoothingQuality = 'high';
   g.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', quality));
+  const type = keepAlpha ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, quality));
   if (!blob) throw new Error(`${file.name}: could not be resized`);
-  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + (keepAlpha ? '.png' : '.jpg'), { type });
 }
 
-export async function uploadPhoto(file: File, productId: string): Promise<string> {
-  const small = await shrinkPhoto(file);
+export async function uploadPhoto(file: File, productId: string, opts: { keepFormat?: boolean } = {}): Promise<string> {
+  // keepFormat: a cut-out PNG keeps its transparent background
+  const small = await shrinkPhoto(file, opts.keepFormat ? 1200 : 1600, 0.85, !!opts.keepFormat);
   const form = new FormData();
   form.append('file', small);
   form.append('productId', productId);

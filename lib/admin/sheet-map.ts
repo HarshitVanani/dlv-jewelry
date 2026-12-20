@@ -1,3 +1,4 @@
+import type { Metal } from '@/lib/catalog';
 import type { Raw } from './product-input';
 import { num } from './product-input';
 
@@ -112,23 +113,34 @@ export function mapRow(row: Record<string, string>, map: Record<string, FieldKey
 }
 
 /** Which uploaded photos belong to a product: listed names, or files named after its code (RG-101, RG-101-2, RG-101 (3)…). */
+/** Metal named in a photo's file name after the code: RG-101-rose.jpg, RG-101_WG-2.jpg … */
+export function photoMetal(nameAfterCode: string): Metal | null {
+  const t = nameAfterCode.toLowerCase();
+  if (/(^|[^a-z])(rose|rg|pink)([^a-z]|$)/.test(t)) return 'rose';
+  if (/(^|[^a-z])(white|wg)([^a-z]|$)/.test(t)) return 'white';
+  if (/(^|[^a-z])(yellow|yg)([^a-z]|$)/.test(t)) return 'yellow';
+  return null;
+}
+
 export function matchPhotos(code: string, listed: string[], files: { name: string }[]): number[] {
   const base = (n: string) => n.toLowerCase().replace(/^.*[\\/]/, '').replace(/\.[a-z0-9]+$/, '').trim();
   const idx: number[] = [];
+  const c = code.toLowerCase();
   if (listed.length) {
     for (const want of listed) {
       const w = base(want);
       const i = files.findIndex((f) => base(f.name) === w);
       if (i >= 0 && !idx.includes(i)) idx.push(i);
     }
+    // photos in the other metal colours count even when the Photos column does not list them
+    if (c) files.forEach((f, i) => { const b = base(f.name); if (!idx.includes(i) && b.startsWith(c) && /^[\s_-]/.test(b.slice(c.length)) && photoMetal(b.slice(c.length))) idx.push(i); });
     return idx;
   }
-  const c = code.toLowerCase();
   if (!c) return idx;
   // the code, then optionally a separator and a photo number/word: RG-101, RG-101-2, RG-101_front, RG-101 (3)
-  const re = new RegExp(`^${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[\\s_-]+\\(?[a-z0-9]{1,8}\\)?|\\s*\\(\\d{1,2}\\))?$`);
+  const re = new RegExp(`^${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:(?:[\\s_-]+\\(?[a-z0-9]{1,8}\\)?){1,2}|\\s*\\(\\d{1,2}\\))?$`);
   files.forEach((f, i) => { if (re.test(base(f.name))) idx.push(i); });
   // main photo first (no number), then by number: RG-101, RG-101-2, RG-101 (3), RG-101-10
-  const order = (n: string) => { const rest = base(n).slice(c.length); const d = rest.match(/\d+/); return rest ? (d ? Number(d[0]) : 0.5) : 0; };
+  const order = (n: string) => { const rest = base(n).slice(c.length); const d = rest.match(/\d+/); return (photoMetal(rest) ? 100 : 0) + (rest ? (d ? Number(d[0]) : 0.5) : 0); };
   return idx.sort((a, b) => order(files[a].name) - order(files[b].name));
 }

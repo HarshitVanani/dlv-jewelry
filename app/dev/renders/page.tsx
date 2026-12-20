@@ -12,13 +12,14 @@ import { PRODUCTS } from '@/lib/catalog';
 export default function RendersPage() {
   const [shots, setShots] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const list = PRODUCTS;
 
   const renderAll = async () => {
     setBusy(true);
     const { createProductRenderer } = await import('@/lib/three/renderProduct');
     const r = createProductRenderer(1200);
     const out: Record<string, string> = {};
-    for (const p of PRODUCTS) {
+    for (const p of list) {
       out[p.id] = r.render(p);
       setShots({ ...out });
       await new Promise((res) => setTimeout(res, 30));
@@ -50,7 +51,7 @@ export default function RendersPage() {
         </button>
       </div>
       <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-        {PRODUCTS.map((p) => (
+        {list.map((p) => (
           <figure key={p.id} className="velvet rounded-lg p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {shots[p.id] ? <img src={shots[p.id]} alt={p.name} className="w-full aspect-square object-contain" /> : <div className="aspect-square" />}

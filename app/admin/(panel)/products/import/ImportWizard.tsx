@@ -1,11 +1,13 @@
 'use client';
 
+import type { Metal } from '@/lib/catalog';
+
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Check, ChevronDown, Download, FileSpreadsheet, ImagePlus, Loader2, RotateCcw, X } from 'lucide-react';
 import { formatINR, priceOf, type Product } from '@/lib/catalog';
 import { checkProduct, cleanId, type Checked } from '@/lib/admin/product-input';
-import { FIELDS, mapRow, matchPhotos, type FieldKey } from '@/lib/admin/sheet-map';
+import { FIELDS, mapRow, matchPhotos, photoMetal, type FieldKey } from '@/lib/admin/sheet-map';
 import { autoMap, photosFromZip, readSpreadsheet, type Sheet } from '@/lib/admin/read-sheet';
 import { uploadPhoto } from '@/lib/admin/photos-client';
 import { commitImport, undoImport, type ImportRecord, type ImportResult } from '../../../import-actions';
@@ -52,6 +54,10 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
     if (photoInput.current) photoInput.current.value = '';
   };
 
+  const metalOf = (code: string, file: string) => {
+    const b = file.toLowerCase().replace(/^.*[\\/]/, '').replace(/\.[a-z0-9]+$/, '');
+    return photoMetal(code && b.startsWith(code.toLowerCase()) ? b.slice(code.length) : b);
+  };
   // every row checked exactly as the server will check it
   const rows: Row[] = useMemo(() => {
     if (!sheet) return [];
@@ -84,12 +90,16 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
     try {
       for (const r of todo) {
         const urls: string[] = [];
-        for (const f of r.photos.slice(0, 12)) {
+        const metalImages: Partial<Record<Metal, string[]>> = {};
+        for (const f of r.photos.slice(0, 18)) {
           setProgress({ done, total: totalPhotos, label: `Uploading photos for ${r.check.product!.name}` });
-          urls.push(await uploadPhoto(f, r.code || r.check.product!.id));
+          const url = await uploadPhoto(f, r.code || r.check.product!.id);
+          // RG-101-rose.jpg: a photo of the piece in another metal colour
+          const m = metalOf(r.code, f.name);
+          if (m && m !== r.check.product!.metal) (metalImages[m] ??= []).push(url); else urls.push(url);
           done++;
         }
-        payload.push({ raw: r.raw, images: urls });
+        payload.push({ raw: r.raw, images: urls, metalImages });
       }
       setProgress({ done, total: totalPhotos, label: 'Saving products…' });
       const res = await commitImport(sheetFile?.name ?? 'import', payload, replacePhotos);
@@ -216,6 +226,7 @@ export default function ImportWizard({ gold24, history, existingProducts }: { go
                         {(!p || dup) && <span className="rounded-full bg-[#fbe9e5] px-2 py-0.5 text-[11px] text-[#8f3022]">Skipped</span>}
                       </p>
                       {p && <p className="text-xs text-dlv-muted">{p.karat}KT {p.metal} · {p.goldWeight} g{p.stoneCarat ? ` · ${p.stoneCarat} ct × ${p.stoneCount}` : ''} · making ₹{p.makingPerGram}/g · <span className="text-dlv-ink tabular-nums">{formatINR(priceOf(p, gold24))}</span> today</p>}
+                      {p && (() => { const ms = [...new Set(r.photos.map((f) => metalOf(r.code, f.name)).filter((m): m is Metal => !!m && m !== p.metal))]; return ms.length ? <p className="text-xs text-[#2f5a28]">+ photos in {ms.map((m) => `${m} gold`).join(' and ')}</p> : null; })()}
                       {dup && <p className="text-xs text-[#8f3022]">Code {r.code} appears more than once in the file</p>}
                       {r.check.errors.map((e) => <p key={e} className="text-xs text-[#8f3022]">• {e}</p>)}
                       {[...r.check.warnings, ...r.notes].map((w) => <p key={w} className="text-xs text-[#7a4b10]">• {w}</p>)}

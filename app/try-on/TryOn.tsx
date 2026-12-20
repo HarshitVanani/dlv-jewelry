@@ -10,7 +10,9 @@ import { whatsappLink } from '@/lib/site';
 import { decodeSpec, specToProduct } from '@/lib/custom';
 import PriceBreakdown from '@/components/store/PriceBreakdown';
 import DropHint from '@/components/store/DropHint';
-import type { Mode, Finger, TryOnStage } from '@/lib/tryon/TryOnStage';
+import type { Mode, Finger, TryOnStage, PhotoPiece } from '@/lib/tryon/TryOnStage';
+import { cutoutFor, pieceSizeMM } from '@/lib/photo/cutout';
+import { metalView } from '@/lib/photo/recolour';
 import { LandmarkSmoother, Tracker, type Kind, type Results } from '@/lib/tryon/mediapipe';
 
 const MODES: { id: Mode; label: string; tracker: Kind; tip: string; kinds: Product['kind'][] }[] = [
@@ -69,6 +71,8 @@ export default function TryOn() {
 
   const modeInfo = MODES.find((m) => m.id === mode)!;
   const modeRef = useRef(mode);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   modeRef.current = mode;
   const [custom, setCustom] = useState<{ product: Product; code: string } | null>(null);
   const product = custom && productId === custom.product.id ? custom.product : byId(productId);
@@ -90,7 +94,12 @@ export default function TryOn() {
       setCustom({ product: cp, code });
       pick = cp;
     }
-    if (pick) { setMode(modeFor(pick)); setProductId(pick.id); setMetal(pick.metal); }
+    if (!pick) pick = PRODUCTS.find((x) => x.kind === 'ring'); // the shop's own first ring
+    if (pick) {
+      setMode(modeFor(pick)); setProductId(pick.id);
+      const wantMetal = q.get('metal') as Metal | null;
+      setMetal(wantMetal && ['yellow', 'rose', 'white'].includes(wantMetal) ? wantMetal : pick.metal);
+    }
     if (q.get('start') === '1') setAutoStart(true);
   }, []);
   const [autoStart, setAutoStart] = useState(false);
@@ -102,6 +111,7 @@ export default function TryOn() {
       stage.current = new TryOnStage();
       stage.current.flipHand = true; // tracker labels assume a mirrored picture; ours is not
       stage.current.canvas.className = 'absolute inset-0 h-full w-full object-cover pointer-events-none';
+      stage.current.setPhotoPiece(photoPiece.current);
     }
     const s = stage.current;
     if (holder.current && s.canvas.parentElement !== holder.current) holder.current.appendChild(s.canvas);
@@ -129,6 +139,35 @@ export default function TryOn() {
   }, [productId, mode]);
   useEffect(() => { stage.current?.setMetal(metal); if (phase === 'photo') void runPhoto(); }, [metal]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { stage.current?.setFinger(finger); if (phase === 'photo') void runPhoto(); }, [finger]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // earrings and pendants: hang the product's own photo (cut out) instead of the 3D piece
+  const [look, setLook] = useState<'photo' | '3d'>('photo');
+  const [photoState, setPhotoState] = useState<'none' | 'loading' | 'ready' | 'poor'>('none');
+  const photoPiece = useRef<PhotoPiece | null>(null);
+  const photoCapable = (mode === 'earrings' || mode === 'necklace') && !!product.images?.length;
+  useEffect(() => {
+    let live = true;
+    const apply = (piece: PhotoPiece | null) => {
+      photoPiece.current = piece;
+      const s = stage.current;
+      if (!s) return;
+      s.setPhotoPiece(piece);
+      s.setProduct(product, metal, mode);
+      s.setFinger(finger);
+      if (phaseRef.current === 'photo') void runPhoto();
+    };
+    const pr = photoCapable && look === 'photo' ? cutoutFor(product, metal) : null;
+    if (!pr) { setPhotoState('none'); if (photoPiece.current) apply(null); return; }
+    setPhotoState('loading');
+    pr.then((c) => {
+      if (!live) return;
+      if (c.quality !== 'good') { setPhotoState('poor'); apply(null); return; }
+      const mm = pieceSizeMM(product, c.w / c.h);
+      apply({ url: c.url, forId: product.id, metal, mmW: mm.w, mmH: mm.h, anchor: c.anchor, centred: product.kind === 'studs' });
+      setPhotoState('ready');
+    }).catch(() => { if (live) { setPhotoState('poor'); apply(null); } });
+    return () => { live = false; };
+  }, [productId, metal, mode, look, photoCapable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Room brightness → how bright the gold should look. */
   const measureLight = (src: CanvasImageSource) => {
@@ -400,14 +439,38 @@ export default function TryOn() {
             <div>
               <p className="font-body text-xs tracking-[0.3em] uppercase text-dlv-muted">Metal</p>
               <div role="radiogroup" aria-label="Metal" className="mt-3 flex gap-2">
-                {METALS.map((m) => (
-                  <button key={m.id} type="button" role="radio" aria-checked={metal === m.id} onClick={() => setMetal(m.id)}
-                    className={`flex h-10 items-center gap-2 rounded-full border px-3 font-body text-[13px] ${metal === m.id ? 'border-dlv-ink' : 'border-dlv-ink/15'}`}>
+                {METALS.map((m) => {
+                  const off = photoCapable && look === 'photo' && photoState !== 'poor' && metalView(product, m.id).kind === 'none';
+                  return (
+                  <button key={m.id} type="button" role="radio" aria-checked={metal === m.id} onClick={() => setMetal(m.id)} disabled={off}
+                    title={off ? `Photographed in ${product.metal} gold only` : undefined}
+                    className={`flex h-10 items-center gap-2 rounded-full border px-3 font-body text-[13px] disabled:opacity-35 ${metal === m.id ? 'border-dlv-ink' : 'border-dlv-ink/15'}`}>
                     <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: m.swatch }} /> {m.label}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
+
+            {photoCapable && (
+              <div>
+                <p className="font-body text-xs tracking-[0.3em] uppercase text-dlv-muted">Show</p>
+                <div role="radiogroup" aria-label="Show" className="mt-3 flex gap-2">
+                  {([['photo', 'Real photo'], ['3d', '3D model']] as const).map(([v, label]) => (
+                    <button key={v} type="button" role="radio" aria-checked={look === v} onClick={() => setLook(v)}
+                      className={`h-10 rounded-full border px-4 font-body text-[13px] ${look === v ? 'bg-dlv-ink text-dlv-ivory border-dlv-ink' : 'border-dlv-ink/15'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 font-body text-xs text-dlv-muted" aria-live="polite">
+                  {look === '3d' ? 'A 3D model in the same style as this piece.'
+                    : photoState === 'loading' ? 'Preparing the photo of this piece…'
+                    : photoState === 'ready' ? 'You are wearing the photo of this very piece.'
+                    : 'This photo can’t be placed on you cleanly, so the 3D model in the same style is shown.'}
+                </p>
+              </div>
+            )}
 
             {mode === 'ring' && (
               <div>

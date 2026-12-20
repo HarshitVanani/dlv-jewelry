@@ -132,6 +132,151 @@ function newJewel(kind: Product['kind'], metal: Metal): Jewel {
   return j;
 }
 
+
+// ---- plain gold / small-stone variants (pieces imported from a stock sheet) --
+
+/** No diamonds at all. */
+const isPlain = (p: Product) => !(p.stoneCarat > 0);
+/** Only tiny accent stones, no centre stone worth drawing as one. */
+const isCentreless = (p: Product) => isPlain(p) || (p.stoneCarat < 0.2 && p.stoneCount > 1 && !p.opts?.halo);
+
+function plainRing(p: Product, metal: Metal): Jewel {
+  const j = newJewel('ring', metal);
+  const M = j.userData.metal;
+  const R = 1;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(R, 0.1, 32, 180), M);
+  band.scale.z = 2.1;
+  j.add(band);
+  if (p.stoneCount > 0) {
+    // a short pavé bar across the top of the band
+    const SD = stoneMaterial('diamond');
+    const n = Math.min(14, p.stoneCount);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.075;
+      const s = gem('round', 0.045, SD);
+      s.position.set(Math.cos(a) * (R + 0.1), Math.sin(a) * (R + 0.1), 0);
+      s.lookAt(s.position.clone().multiplyScalar(2));
+      s.rotateX(Math.PI / 2);
+      j.add(s);
+    }
+  }
+  pushStones(j, j);
+  return j;
+}
+
+function plainStuds(p: Product, metal: Metal): Jewel {
+  const j = newJewel('studs', metal);
+  const M = j.userData.metal;
+  const tear = p.shape === 'pear';
+  for (const x of [-0.62, 0.62]) {
+    const e = new THREE.Group();
+    // a polished dome (or teardrop) facing the viewer
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 24; i++) { const t = (i / 24) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(t) * 0.38, Math.cos(t) * 0.22)); }
+    const dome = new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(), 48), M);
+    if (tear) dome.scale.set(1, 1, 1.7);
+    e.add(dome);
+    if (p.stoneCount > 0) {
+      const SD = stoneMaterial('diamond');
+      const c = gem('round', 0.12, SD);
+      c.position.y = 0.2;
+      e.add(c);
+    }
+    e.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.5, 0), 0.035, M, false));
+    e.rotation.x = Math.PI / 2 - 0.15;
+    e.position.x = x;
+    j.add(e);
+  }
+  pushStones(j, j);
+  return j;
+}
+
+function hoops(p: Product, metal: Metal): Jewel {
+  const j = newJewel('drops', metal);
+  const M = j.userData.metal;
+  for (const x of [-0.6, 0.6]) {
+    const e = new THREE.Group();
+    // hoop hanging from the lobe: its top sits at y = 0.9, like the drop's top stone
+    const r = 0.55;
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 24, 96), M);
+    hoop.position.y = 0.9 - r;
+    hoop.rotation.y = Math.PI / 2 * 0.15;
+    e.add(hoop);
+    if (p.stoneCount > 0) {
+      const SD = stoneMaterial('diamond');
+      const n = Math.min(16, p.stoneCount);
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.16;
+        const s = gem('round', 0.05, SD);
+        s.position.set(Math.cos(a) * r, 0.9 - r + Math.sin(a) * r, 0.08);
+        s.rotation.x = Math.PI / 2;
+        e.add(s);
+      }
+    }
+    e.position.x = x;
+    j.add(e);
+  }
+  pushStones(j, j);
+  return j;
+}
+
+function plainPendant(p: Product, metal: Metal): Jewel {
+  const j = newJewel('pendant', metal);
+  const M = j.userData.metal;
+  // a small gold bar or plaque, with its accent stones in a grid
+  const w = 0.42, h = 0.9;
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), M);
+  j.add(plaque);
+  if (p.stoneCount > 0) {
+    const SD = stoneMaterial('diamond');
+    const n = Math.min(12, p.stoneCount);
+    const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols);
+    for (let i = 0; i < n; i++) {
+      const c = i % cols, rr = Math.floor(i / cols);
+      const s = gem('round', 0.075, SD);
+      s.position.set(cols === 2 ? (c ? 0.1 : -0.1) : 0, h / 2 - 0.12 - rr * ((h - 0.24) / Math.max(1, rows - 1)), 0.075);
+      s.rotation.x = Math.PI / 2;
+      j.add(s);
+    }
+  }
+  const topY = h / 2;
+  const bail = ringTorus(0.1, 0.032, M, 24);
+  bail.rotation.y = Math.PI / 2;
+  bail.position.y = topY + 0.14;
+  j.add(bail);
+  const linkGeo = new THREE.TorusGeometry(0.03, 0.009, 6, 12);
+  for (const sgn of [-1, 1]) {
+    const c = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, topY + 0.22, 0), new THREE.Vector3(sgn * 0.35, topY + 0.66, -0.1), new THREE.Vector3(sgn * 0.9, topY + 1.66, -0.3), new THREE.Vector3(sgn * 1.2, topY + 2.86, -0.5),
+    ]);
+    const n = 70;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const l = new THREE.Mesh(linkGeo, M);
+      l.position.copy(c.getPoint(t));
+      l.lookAt(c.getPoint(Math.min(1, t + 0.01)));
+      l.rotateY(Math.PI / 2);
+      if (i % 2) l.rotateX(Math.PI / 2);
+      l.userData.chain = true;
+      j.add(l);
+    }
+  }
+  pushStones(j, j);
+  return j;
+}
+
+function bangle(p: Product, metal: Metal): Jewel {
+  const j = newJewel('bracelet', metal);
+  const M = j.userData.metal;
+  // a rigid round bangle, same size as the tennis line (rx 1.45, rz 1.05)
+  const b = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.11, 24, 160), M);
+  b.rotation.x = Math.PI / 2;
+  b.scale.set(1.12, 0.81, 1.25);
+  j.add(b);
+  pushStones(j, j);
+  return j;
+}
+
 // ---- pieces ---------------------------------------------------------------
 
 function buildRing(p: Product, metal: Metal): Jewel {
@@ -210,9 +355,21 @@ function buildStuds(p: Product, metal: Metal): Jewel {
   const S = stoneMaterial();
   for (const x of [-0.62, 0.62]) {
     const e = new THREE.Group();
-    const r = p.shape === 'princess' ? 0.34 : 0.4;
+    const ring = p.opts?.halo || p.opts?.flower;
+    const r = (p.shape === 'princess' ? 0.34 : 0.4) * (ring ? 0.62 : 1);
     e.add(gem(p.shape, r, S));
     e.add(setting(p.shape, r, M, 4, 0.6));
+    if (ring) {
+      // halo: a band of small stones; cluster: six petals around the centre
+      const n = p.opts?.halo ? 14 : 6, rr = p.opts?.halo ? r * 1.38 : r * 1.75, sr = p.opts?.halo ? 0.07 : 0.15;
+      if (p.opts?.halo) { const t = ringTorus(rr, 0.04, M, 48); t.rotation.x = Math.PI / 2; e.add(t); }
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const st = gem('round', sr, S);
+        st.position.set(Math.cos(a) * rr, 0.02, Math.sin(a) * rr);
+        e.add(st);
+      }
+    }
     const post = rod(new THREE.Vector3(0, -r * 0.5, 0), new THREE.Vector3(0, -r * 2.2, 0), 0.035, M, false);
     e.add(post);
     e.rotation.x = Math.PI / 2 - 0.15; // table faces the viewer
@@ -367,11 +524,11 @@ function buildBracelet(p: Product, metal: Metal): Jewel {
 
 export function buildJewel(p: Product, metal: Metal = p.metal): Jewel {
   switch (p.kind) {
-    case 'ring': return buildRing(p, metal);
-    case 'studs': return buildStuds(p, metal);
-    case 'drops': return buildDrops(p, metal);
-    case 'pendant': return buildPendant(p, metal);
-    case 'bracelet': return buildBracelet(p, metal);
+    case 'ring': return isCentreless(p) ? plainRing(p, metal) : buildRing(p, metal);
+    case 'studs': return isPlain(p) ? plainStuds(p, metal) : buildStuds(p, metal);
+    case 'drops': return p.opts?.hoop || isPlain(p) ? hoops(p, metal) : buildDrops(p, metal);
+    case 'pendant': return isCentreless(p) ? plainPendant(p, metal) : buildPendant(p, metal);
+    case 'bracelet': return isPlain(p) ? bangle(p, metal) : buildBracelet(p, metal);
   }
 }
 

@@ -7,6 +7,8 @@ import { X, Camera } from 'lucide-react';
 import Link from 'next/link';
 import RingBoxCanvas from './RingBoxCanvas';
 import PriceBreakdown from './PriceBreakdown';
+import ProductPhoto from './ProductPhoto';
+import { metalView } from '@/lib/photo/recolour';
 import DropHint from './DropHint';
 import { useBag } from './BagContext';
 import { formatINR, METAL_LABEL, priceOf, type Metal, type Product } from '@/lib/catalog';
@@ -21,7 +23,6 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
   const [size, setSize] = useState('12');
   const [added, setAdded] = useState(false);
   const [view, setView] = useState<'photo' | '3d'>('photo');
-  const [shot, setShot] = useState(0);
   const { add } = useBag();
 
   useEffect(() => {
@@ -29,13 +30,17 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
     setMetal(product.metal);
     setAdded(false);
     setView('photo');
-    setShot(0);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [product, onClose]);
+
+  // back on the photo, a metal that has no photo (white-gold-only pieces) falls back to the photographed one
+  useEffect(() => {
+    if (product?.images?.length && view === 'photo' && metalView(product, metal).kind === 'none') setMetal(product.metal);
+  }, [product, view, metal]);
 
   return (
     <AnimatePresence>
@@ -59,25 +64,9 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
               const box = 'h-[52svh] sm:h-[min(78vh,720px)] w-full bg-[#ece2d3]';
               return (
                 <div className="relative">
-                  {photos.length && view === 'photo' ? (
-                    <div className={`${box} relative`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photos[Math.min(shot, photos.length - 1)]} alt={product.name} className="absolute inset-0 h-full w-full object-cover" />
-                      {photos.length > 1 && (
-                        <div className="absolute bottom-4 left-4 flex gap-2">
-                          {photos.map((src, i) => (
-                            <button key={src} type="button" onClick={() => setShot(i)} aria-label={`Photo ${i + 1}`}
-                              className={`h-14 w-14 overflow-hidden rounded-lg border-2 ${i === shot ? 'border-dlv-gold' : 'border-white/70'}`}>
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={src} alt="" className="h-full w-full object-cover" />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <RingBoxCanvas key={product.id} product={product} metal={metal} className={box} />
-                  )}
+                  {photos.length && view === 'photo'
+                    ? <ProductPhoto product={product} metal={metal} className={box} />
+                    : <RingBoxCanvas key={product.id} product={product} metal={metal} className={box} />}
                   {photos.length > 0 && can3d && (
                     <div className="absolute top-4 left-4 flex rounded-full bg-white/85 p-1 font-body text-[11px] tracking-[0.2em] uppercase shadow">
                       {(['photo', '3d'] as const).map((v) => (
@@ -103,14 +92,21 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
 
               <p className="font-body text-[11px] tracking-[0.3em] uppercase text-dlv-muted mt-6">Metal colour</p>
               <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Metal colour">
-                {(Object.keys(METAL_LABEL) as Metal[]).map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={metal === m} onClick={() => setMetal(m)}
-                    className={`flex items-center gap-2 h-11 px-4 rounded-full border font-body text-sm transition ${metal === m ? 'border-dlv-gold bg-white' : 'border-black/10 hover:border-black/30'}`}>
+                {(Object.keys(METAL_LABEL) as Metal[]).map((m) => {
+                  const off = !!product.images?.length && view === 'photo' && metalView(product, m).kind === 'none';
+                  return (
+                  <button key={m} type="button" role="radio" aria-checked={metal === m} disabled={off} onClick={() => setMetal(m)}
+                    title={off ? `Photographed in ${METAL_LABEL[product.metal].toLowerCase()} only` : undefined}
+                    className={`flex items-center gap-2 h-11 px-4 rounded-full border font-body text-sm transition disabled:opacity-35 disabled:cursor-not-allowed ${metal === m ? 'border-dlv-gold bg-white' : 'border-black/10 hover:border-black/30'}`}>
                     <span className="h-4 w-4 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${SWATCH[m]} 55%, #6b5330)` }} />
                     {METAL_LABEL[m]}
                   </button>
-                ))}
+                  );
+                })}
               </div>
+              {!!product.images?.length && view === 'photo' && (Object.keys(METAL_LABEL) as Metal[]).some((m) => metalView(product, m).kind === 'none') && (
+                <p className="mt-2 font-body text-xs text-dlv-muted">Photographed in {METAL_LABEL[product.metal].toLowerCase()} only{product.stoneCarat > 0 ? ': see the other colours in the 3D view.' : '.'}</p>
+              )}
 
               {product.kind === 'ring' && (
                 <label className="mt-5 block font-body text-sm">
@@ -118,6 +114,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
                   <select id="ring-size" value={size} onChange={(e) => setSize(e.target.value)} className="mt-2 block h-11 w-40 rounded-md border border-black/15 bg-white px-3 text-base">
                     {RING_SIZES.map((s) => <option key={s}>{s}</option>)}
                   </select>
+                  <span className="mt-1.5 block text-xs text-dlv-muted">Inner diameter about {(13 + (Number(size) - 1) * 0.33).toFixed(1)} mm · made to this size after you order</span>
                 </label>
               )}
 
@@ -131,7 +128,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
                   className="mt-4 w-full h-12 bg-dlv-ink text-dlv-ivory font-body text-[13px] tracking-[0.18em] uppercase hover:bg-dlv-gold transition">
                   {added ? 'Added to bag ✓' : 'Add to bag'}
                 </button>
-                <Link href={`/try-on?p=${product.id}`}
+                <Link href={`/try-on?p=${product.id}&metal=${metal}`}
                   className="mt-2 w-full h-12 inline-flex items-center justify-center gap-2 border border-dlv-ink/20 font-body text-[13px] tracking-[0.18em] uppercase hover:border-dlv-ink transition">
                   <Camera className="h-4 w-4" /> Try it on
                 </Link>

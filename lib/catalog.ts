@@ -30,6 +30,11 @@ export interface Product {
     accent?: Stone; // coloured accent stones
     stoneScale?: number; // centre stone size multiplier (custom builder)
     centre?: Stone; // coloured centre stone
+    hoop?: boolean; // earrings: a gold hoop
+    /** Photos of this piece in the other metal colours (owner's uploads). */
+    metalPhotos?: Partial<Record<Metal, string[]>>;
+    /** Optional cut-out picture (transparent PNG) used by the photo try-on. */
+    tryon?: string;
   };
   tag?: 'New' | 'Bestseller';
   description: string;

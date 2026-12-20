@@ -5,9 +5,10 @@ import { requireAdmin } from '@/lib/server/auth';
 import { query, withTransaction } from '@/lib/server/db';
 import { COLUMNS, productParams, rowToProduct, UPSERT, type ProductRow } from '@/lib/server/catalog';
 import { safeImages } from '@/lib/server/photos';
+import type { Metal } from '@/lib/catalog';
 import { checkProduct, cleanId, makeId, type Raw } from '@/lib/admin/product-input';
 
-export interface ImportRow { raw: Raw; images: string[] }
+export interface ImportRow { raw: Raw; images: string[]; metalImages?: Partial<Record<Metal, string[]>> }
 export interface ImportResult { ok: boolean; error?: string; importId?: number; created: number; updated: number; skipped: { row: number; reason: string }[] }
 
 const MAX_ROWS = 1000;
@@ -45,6 +46,14 @@ export async function commitImport(fileName: string, rows: ImportRow[], replaceP
 
         const newPhotos = safeImages(images);
         p.images = newPhotos.length ? (replacePhotos ? newPhotos : [...(existing?.images ?? []), ...newPhotos].filter((u, k, a) => a.indexOf(u) === k).slice(0, 12)) : existing?.images ?? [];
+        // photos of the piece in the other metal colours (RG-101-rose.jpg …)
+        const mp: Partial<Record<Metal, string[]>> = { ...(p.opts?.metalPhotos ?? {}) };
+        for (const m of ['yellow', 'rose', 'white'] as Metal[]) {
+          const add = safeImages(rows[i].metalImages?.[m] ?? []);
+          if (!add.length || m === p.metal) continue;
+          mp[m] = replacePhotos ? add : [...(mp[m] ?? []), ...add].filter((u, k, a) => a.indexOf(u) === k).slice(0, 12);
+        }
+        p.opts = { ...(p.opts ?? {}), ...(Object.keys(mp).length ? { metalPhotos: mp } : {}) };
         if (existingRow) previous.push(existingRow); else created.push(p.id);
         await q(UPSERT, productParams(p, { visible: p.visible, sort: existing ? existing.sort : (sort += 10) }));
       }

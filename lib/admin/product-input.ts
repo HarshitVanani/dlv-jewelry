@@ -132,6 +132,18 @@ export function checkProduct(rawIn: Raw, existing?: (Product & { visible?: boole
 
   if (errors.length || !k || !karat) return { errors, warnings };
   const accentT = low(raw.accent), centreT = low(raw.centre);
+  // a stock sheet rarely has style columns: read the style from the name / type / description
+  // so the 3D view and try-on look like the photo (only for flags the sheet did not set)
+  const text = `${name} ${s(raw.kind)} ${s(raw.description)}`.toLowerCase();
+  const prevOpts = existing?.opts ?? {};
+  const noStyle = !prevOpts.halo && !prevOpts.pave && !prevOpts.sides && !prevOpts.flower && !prevOpts.hoop;
+  const guess = noStyle && raw.halo === undefined && raw.pave === undefined && raw.sides === undefined && raw.flower === undefined ? {
+    ...(/halo/.test(text) ? { halo: true } : {}),
+    ...(/pav[eé]|eternity|micro[- ]?set/.test(text) ? { pave: true } : {}),
+    ...(/trilogy|three[- ]stone|side[- ]stones?|shoulder/.test(text) ? { sides: true } : {}),
+    ...(/cluster|flower|snowflake|blossom|floral/.test(text) ? { flower: true } : {}),
+  } : {};
+  const hoop = /hoop|\bbali/.test(text) ? { hoop: true } : {};
   const gem = (t: string) => (/emerald|panna/.test(t) ? 'emerald' : /sapph|neelam|blue/.test(t) ? 'sapphire' : /ruby|manik/.test(t) ? 'ruby' : undefined);
   return {
     errors, warnings,
@@ -140,6 +152,8 @@ export function checkProduct(rawIn: Raw, existing?: (Product & { visible?: boole
       metal, karat, goldWeight, stoneCarat, stoneCount, stoneValue, makingPerGram,
       opts: {
         ...(existing?.opts ?? {}),
+        ...guess,
+        ...hoop,
         ...(raw.halo !== undefined ? { halo: yes(raw.halo) } : {}),
         ...(raw.pave !== undefined ? { pave: yes(raw.pave) } : {}),
         ...(raw.sides !== undefined ? { sides: yes(raw.sides) } : {}),

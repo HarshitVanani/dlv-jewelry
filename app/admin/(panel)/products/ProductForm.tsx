@@ -3,7 +3,9 @@
 import { useActionState, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUp, ImagePlus, Loader2, Trash2, X } from 'lucide-react';
-import { formatINR, priceBreakdown, type Product } from '@/lib/catalog';
+import { formatINR, priceBreakdown, type Metal, type Product } from '@/lib/catalog';
+import OtherMetals from './OtherMetals';
+import TryOnPicture from './TryOnPicture';
 import { checkProduct, type Raw } from '@/lib/admin/product-input';
 import { uploadPhoto } from '@/lib/admin/photos-client';
 import { deleteProduct, saveProduct } from '../../product-actions';
@@ -25,6 +27,8 @@ export default function ProductForm({ product, gold24 }: { product: P | null; go
   });
   const [flags, setFlags] = useState({ halo: !!p?.opts?.halo, pave: !!p?.opts?.pave, sides: !!p?.opts?.sides, flower: !!p?.opts?.flower, visible: p?.visible ?? true });
   const [images, setImages] = useState<string[]>(p?.images ?? []);
+  const [metalPhotos, setMetalPhotos] = useState<Partial<Record<Metal, string[]>>>(p?.opts?.metalPhotos ?? {});
+  const [tryon, setTryon] = useState<string>(p?.opts?.tryon ?? '');
   const [uploading, setUploading] = useState(0);
   const [upErr, setUpErr] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -55,6 +59,8 @@ export default function ProductForm({ product, gold24 }: { product: P | null; go
     <form action={action} className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
       <input type="hidden" name="originalId" value={p?.id ?? ''} />
       <input type="hidden" name="images" value={JSON.stringify(images)} />
+      <input type="hidden" name="metalPhotos" value={JSON.stringify(metalPhotos)} />
+      <input type="hidden" name="tryon" value={tryon} />
 
       <div className="space-y-6">
         <section className="rounded-2xl bg-white p-5 sm:p-6 ring-1 ring-black/5">
@@ -132,6 +138,11 @@ export default function ProductForm({ product, gold24 }: { product: P | null; go
             </ul>
           )}
         </section>
+
+        <OtherMetals mainMetal={v.metal as Metal} value={metalPhotos} onChange={setMetalPhotos} productId={v.id || p?.id || 'new'} />
+        {(v.kind === 'studs' || v.kind === 'drops' || v.kind === 'pendant') && check.product && (
+          <TryOnPicture product={{ ...check.product, images, opts: { ...check.product.opts, metalPhotos, tryon: tryon || undefined } }} value={tryon} onChange={setTryon} productId={v.id || p?.id || 'new'} />
+        )}
 
         <section className="rounded-2xl bg-white p-5 sm:p-6 ring-1 ring-black/5">
           <h2 className="font-display text-2xl">Shop</h2>

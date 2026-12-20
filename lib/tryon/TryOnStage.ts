@@ -19,6 +19,15 @@ import type { LM, Results } from './mediapipe';
 export type Mode = 'ring' | 'bracelet' | 'earrings' | 'necklace';
 export type Finger = 'index' | 'middle' | 'ring' | 'little';
 
+/** A cut-out product photo hung on the body instead of the 3D piece (earrings, pendants). */
+export interface PhotoPiece {
+  url: string; // transparent PNG
+  forId: string; metal: Metal;
+  mmW: number; mmH: number; // real size
+  anchor: { x: number; y: number }; // hanging point, 0..1
+  centred: boolean; // studs sit on the lobe by their centre
+}
+
 const FINGERS: Record<Finger, [number, number]> = { index: [5, 6], middle: [9, 10], ring: [13, 14], little: [17, 18] };
 const SEGMENTS: [number, number, number][] = [
   // [from, to, radius factor] for every finger bone that can hide a ring
@@ -47,6 +56,9 @@ export class TryOnStage {
   private occMat = new THREE.MeshBasicMaterial({ colorWrite: false });
   private holder = new THREE.Group();
   private metal: Metal = 'yellow';
+  private photo: PhotoPiece | null = null;
+  private photoTex: THREE.Texture | null = null;
+  private usingPhoto = false;
   private _visible = false;
   /** Handedness labels from the tracker are mirrored when the picture is not. */
   flipHand = false;
@@ -97,12 +109,55 @@ export class TryOnStage {
   setFinger(f: Finger) { this.finger = f; }
   get visible() { return this._visible; }
 
+  /** Use (or stop using) a product photo; applied on the next setProduct. */
+  setPhotoPiece(piece: PhotoPiece | null) {
+    if (piece?.url === this.photo?.url) { this.photo = piece; return; }
+    this.photoTex?.dispose();
+    this.photoTex = null;
+    this.photo = piece;
+    if (piece) {
+      const t = new THREE.TextureLoader().load(piece.url);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      this.photoTex = t;
+    }
+  }
+
+  private photoPlane(mirror = false) {
+    const ph = this.photo!;
+    const mat = new THREE.MeshBasicMaterial({ map: this.photoTex, transparent: true, depthWrite: false, toneMapped: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ph.mmW, ph.mmH), mat);
+    // put the hanging point at the group's origin
+    m.position.set((0.5 - ph.anchor.x) * ph.mmW * (mirror ? -1 : 1), ph.centred ? 0 : -ph.mmH / 2, 0);
+    if (mirror) m.scale.x = -1;
+    m.renderOrder = 2;
+    return m;
+  }
+
   setProduct(p: Product, metal: Metal, mode: Mode) {
     this.clear();
     this.mode = mode;
     this.metal = metal;
     const j = buildJewel(p, metal);
-    if (mode === 'earrings') {
+    this.usingPhoto = !!this.photo && !!this.photoTex && this.photo.forId === p.id && this.photo.metal === metal && (mode === 'earrings' || mode === 'necklace');
+    if (this.usingPhoto && mode === 'earrings') {
+      // the photo of one earring, mirrored for the other ear
+      [false, true].forEach((mirror) => { const g = new THREE.Group(); g.add(this.photoPlane(mirror)); g.visible = false; this.holder.add(g); this.earrings.push(g); });
+      this.jewel = j;
+    } else if (this.usingPhoto && mode === 'necklace') {
+      const g = new THREE.Group();
+      g.add(this.photoPlane());
+      g.visible = false;
+      this.holder.add(g);
+      this.pendant = g;
+      this.jewel = j;
+      const linkGeo = new THREE.TorusGeometry(1, 0.36, 5, 10);
+      this.chain = new THREE.InstancedMesh(linkGeo, j.userData.metal, 700);
+      this.chainShadow = new THREE.InstancedMesh(linkGeo, new THREE.MeshBasicMaterial({ color: 0x2a1a10, transparent: true, opacity: 0.16, depthWrite: false }), 700);
+      this.chainShadow.renderOrder = -0.5;
+      this.chain.visible = this.chainShadow.visible = false;
+      this.holder.add(this.chainShadow, this.chain);
+    } else if (mode === 'earrings') {
       // the model is a pair side by side: take each earring on its own
       [...j.children].forEach((e) => { e.position.x = 0; const g = new THREE.Group(); g.add(e); g.visible = false; this.holder.add(g); this.earrings.push(g); });
       this.jewel = j;
@@ -259,6 +314,13 @@ export class TryOnStage {
       lobe.addScaledVector(outward, fw * (0.02 + 0.05 * Math.max(0, sd.vis - 0.35)));
       lobe.z = sd.top.z - fw * 0.05;
       e.position.copy(lobe);
+      if (this.usingPhoto) {
+        // flat photo: keep it facing the camera, sized in millimetres against the face width (~145 mm)
+        e.rotation.set(0, 0, -Math.atan2(down.x, -down.y));
+        e.scale.setScalar(fw / 145);
+        e.visible = true;
+        return;
+      }
       e.rotation.set(0, sd.out * (kind === 'drops' ? 0.55 : 0.35) - yaw * 0.9, -Math.atan2(down.x, -down.y) * 0.3);
       e.scale.setScalar(s);
       e.children.forEach((c) => (c.position.y = kind === 'drops' ? -0.92 : 0)); // drops: hook pierces at the top stone
@@ -287,7 +349,13 @@ export class TryOnStage {
 
     const pend = this.pendant;
     const ps = sw * 0.04 / 0.8;
-    if (pend) {
+    if (pend && this.usingPhoto) {
+      // the photo hangs from the bail at the bottom of the chain; shoulders ~360 mm apart
+      pend.position.copy(drop);
+      pend.rotation.set(0, 0, Math.atan2(side.y, side.x));
+      pend.scale.setScalar(sw / 360);
+      pend.visible = true;
+    } else if (pend) {
       pend.position.copy(drop).addScaledVector(up, -0.78 * ps);
       pend.rotation.set(0.12, 0, Math.atan2(side.y, side.x));
       pend.scale.setScalar(ps);
@@ -330,6 +398,7 @@ export class TryOnStage {
 
   dispose() {
     this.clear();
+    this.photoTex?.dispose();
     this.renderer.dispose();
   }
 }

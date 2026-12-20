@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/server/auth';
 import { query, withTransaction } from '@/lib/server/db';
 import { SEED_INSERT } from '@/lib/server/product-sql';
-import { PRODUCTS } from '@/lib/catalog';
+import { PRODUCTS, type Metal } from '@/lib/catalog';
 import { getProduct, productParams, UPSERT } from '@/lib/server/catalog';
 import { checkProduct, type Raw } from '@/lib/admin/product-input';
 import type { FormState } from './actions';
@@ -31,6 +31,15 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   const res = checkProduct(raw, existing);
   if (!res.product) return { error: res.errors.join(' · ') };
   const p = { ...res.product, images: cleanImages(form.get('images')) };
+  // photos in the other metal colours, and the optional try-on cut-out
+  let mp: Partial<Record<Metal, string[]>> = {};
+  try {
+    const raw = JSON.parse(String(form.get('metalPhotos') ?? '{}')) as Record<string, unknown>;
+    for (const m of ['yellow', 'rose', 'white'] as Metal[]) { const l = safeImages(Array.isArray(raw[m]) ? raw[m] : []); if (l.length && m !== p.metal) mp[m] = l; }
+  } catch { mp = {}; }
+  const tryon = safeImages([String(form.get('tryon') ?? '')])[0];
+  const { metalPhotos: _mp, tryon: _t, ...restOpts } = p.opts ?? {};
+  p.opts = { ...restOpts, ...(Object.keys(mp).length ? { metalPhotos: mp } : {}), ...(tryon ? { tryon } : {}) };
 
   if (!existing) {
     if (!p.id) return { error: 'Give the product a code (e.g. RG-101).' };
