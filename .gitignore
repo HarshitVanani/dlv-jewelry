@@ -50,3 +50,5 @@ next-env.d.ts
 # downloaded sample photos
 /docs/sample-data/DLV-photos
 /docs/sample-data/DLV-photos.zip
+
+/sample-import
