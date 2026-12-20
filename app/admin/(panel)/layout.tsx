@@ -4,12 +4,14 @@ import { ExternalLink, LogOut } from 'lucide-react';
 import { getRole, requireAdmin } from '@/lib/server/auth';
 import { logout } from '../actions';
 import AdminNav from './AdminNav';
+import { enquiryCounts } from '@/lib/server/site';
 
 export const metadata: Metadata = { title: 'Admin | DLV Jewellery', robots: { index: false, follow: false } };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   const demo = (await getRole()) === 'demo';
+  const fresh = (await enquiryCounts().catch(() => null))?.new ?? 0;
   return (
     <div className="min-h-screen bg-[#f4efe7] text-dlv-ink font-body">
       <header className="sticky top-0 z-30 border-b border-black/5 bg-dlv-ink text-dlv-ivory">
@@ -29,7 +31,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             </form>
           </div>
         </div>
-        <AdminNav />
+        <AdminNav newEnquiries={fresh} />
         {demo && (
           <p role="status" className="bg-dlv-champagne px-4 py-2 text-center text-[13px] text-dlv-ink">
             Read-only demo: look around freely. Saving, importing and deleting are switched off.

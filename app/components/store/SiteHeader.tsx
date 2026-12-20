@@ -9,7 +9,9 @@ import { Menu, ShoppingBag, X, Minus, Plus } from 'lucide-react';
 import { useBag } from './BagContext';
 import { formatINR, METAL_LABEL, priceOf, renderSrc } from '@/lib/catalog';
 import { useCatalog } from '@/lib/catalog-context';
-import { whatsappLink } from '@/lib/site';
+import { useWhatsApp } from '@/lib/site-context';
+import AnnouncementBar, { useAnnouncement } from './AnnouncementBar';
+import EnquiryForm from './EnquiryForm';
 
 const LINKS = [
   { href: '/#showcase', label: 'Rings', drawer: 'rings' },
@@ -30,6 +32,10 @@ export default function SiteHeader() {
   const { count, pulse, open, setOpen, lines, setQty, total } = useBag();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const whatsappLink = useWhatsApp();
+  const bar = useAnnouncement();
+  const barOn = bar.show && !scrolled;
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 40);
@@ -38,18 +44,18 @@ export default function SiteHeader() {
     return () => window.removeEventListener('scroll', on);
   }, []);
 
-  const order = () => {
-    const text = ['Hello DLV, I would like to order:', ...lines.map((l) => {
-      const p = byId(l.id);
-      if (!p) return '';
-      return `• ${p.name} (${p.id}), ${p.karat}KT ${METAL_LABEL[l.metal]}${l.size ? `, ring size ${l.size}` : ''} × ${l.qty} — ${formatINR(priceOf(p) * l.qty)}`;
-    }), `Total: ${formatINR(total)}`].filter(Boolean).join('\n');
-    window.open(whatsappLink(text), '_blank', 'noopener');
-  };
+  const bagLines = [...lines.map((l) => {
+    const p = byId(l.id);
+    if (!p) return '';
+    return `• ${p.name} (${p.id}), ${p.karat}KT ${METAL_LABEL[l.metal]}${l.size ? `, ring size ${l.size}` : ''} × ${l.qty} — ${formatINR(priceOf(p) * l.qty)}`;
+  }), `Total: ${formatINR(total)}`].filter(Boolean).join('\n');
+  const orderText = `Hello DLV, I would like to order:\n${bagLines}`;
+  const order = () => window.open(whatsappLink(orderText), '_blank', 'noopener');
 
   return (
     <>
-      <header className={`fixed top-0 inset-x-0 z-[100] h-20 transition-colors duration-500 ${scrolled ? 'bg-dlv-ivory/90 backdrop-blur-md shadow-[0_1px_0_rgba(168,130,63,0.18)]' : 'bg-transparent'}`}>
+      {bar.show && <AnnouncementBar bars={bar.bars} hidden={scrolled} onClose={bar.close} />}
+      <header style={{ top: barOn ? 'var(--bar-h)' : 0 }} className={`fixed inset-x-0 z-[100] h-20 transition-[background-color,top] duration-500 ${scrolled ? 'bg-dlv-ivory/90 backdrop-blur-md shadow-[0_1px_0_rgba(168,130,63,0.18)]' : 'bg-transparent'}`}>
         <div className="mx-auto max-w-[1440px] h-full px-5 sm:px-8 flex items-center gap-6">
           <button type="button" className="lg:hidden -ml-2 h-11 w-11 grid place-items-center text-dlv-ink" aria-label="Open menu" onClick={() => setMenu(true)}>
             <Menu className="h-5 w-5" />
@@ -155,7 +161,7 @@ export default function SiteHeader() {
                   );
                 })}
               </div>
-              <div className="border-t border-black/10 p-6 space-y-4">
+              <div className="border-t border-black/10 p-6 space-y-4 max-h-[78svh] overflow-y-auto">
                 <div className="flex items-baseline justify-between">
                   <span className="font-body text-black/60">Total, incl. GST</span>
                   <span className="font-display text-4xl font-light">{formatINR(total)}</span>
@@ -163,6 +169,14 @@ export default function SiteHeader() {
                 <button type="button" disabled={!lines.length} onClick={order} className="w-full h-12 bg-dlv-ink text-dlv-ivory font-body text-[13px] tracking-[0.18em] uppercase disabled:opacity-40">
                   Order on WhatsApp
                 </button>
+                {!!lines.length && !asking && (
+                  <button type="button" onClick={() => setAsking(true)} className="w-full h-11 border border-dlv-ink/20 font-body text-[12px] tracking-[0.16em] uppercase hover:border-dlv-ink transition">
+                    Or send as an enquiry
+                  </button>
+                )}
+                {!!lines.length && asking && (
+                  <EnquiryForm source="bag" details={bagLines} whatsappText={orderText} messageLabel="Anything we should know?" submitLabel="Send my bag" />
+                )}
                 <p className="font-body text-xs text-black/50 text-center">Prices follow today’s gold rate. We confirm your order and delivery date before anything is charged.</p>
               </div>
             </motion.aside>

@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Camera, ImageUp, RefreshCw, Rotate3D, Download, X, ShieldCheck, Loader2 } from 'lucide-react';
 import { formatINR, priceOf, renderSrc, sampleById, type Metal, type Product } from '@/lib/catalog';
 import { useCatalog } from '@/lib/catalog-context';
-import { whatsappLink } from '@/lib/site';
+import { useWhatsApp } from '@/lib/site-context';
 import { decodeSpec, specToProduct } from '@/lib/custom';
 import PriceBreakdown from '@/components/store/PriceBreakdown';
 import DropHint from '@/components/store/DropHint';
@@ -48,6 +48,7 @@ const CAPTURE_FPS = 14;
 
 export default function TryOn() {
   useRates(); // re-render when live gold rates arrive
+  const whatsappLink = useWhatsApp();
   const { products: PRODUCTS, byId: liveById } = useCatalog();
   const byId = (id: string) => liveById(id) ?? sampleById(id); // a piece removed from the shop still opens (as the sample)
   const [mode, setMode] = useState<Mode>('ring');
@@ -341,7 +342,7 @@ export default function TryOn() {
   };
 
   return (
-    <main className="min-h-screen bg-dlv-ivory pt-20 lg:pt-24 pb-16">
+    <main className="min-h-screen bg-dlv-ivory pt-[calc(5rem+var(--bar-h,0px))] lg:pt-[calc(6rem+var(--bar-h,0px))] pb-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <p className="font-body text-[11px] tracking-[0.42em] uppercase text-dlv-gold">Virtual try-on</p>
         <h1 className="font-display font-light text-[clamp(34px,5vw,56px)] leading-none mt-2">See it on you</h1>

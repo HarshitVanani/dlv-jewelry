@@ -9,6 +9,9 @@ import StoreChrome from "@/components/store/StoreChrome";
 import { BagProvider } from "@/components/store/BagContext";
 import { CatalogProvider } from "@/lib/catalog-context";
 import { getCatalog } from "@/lib/server/catalog";
+import { getSiteContent, renderedAt } from "@/lib/server/site";
+import { SiteProvider } from "@/lib/site-context";
+import { liveBanners } from "@/lib/site-content";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -39,10 +42,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const products = await getCatalog(); // live products from the database (cached)
+  const [products, site] = await Promise.all([getCatalog(), getSiteContent()]); // from the database (cached)
+  const builtAt = renderedAt();
+  const hasBar = liveBanners(site.banners, builtAt).some((b) => b.kind === 'bar');
   return (
-    <html lang="en" className={`scroll-smooth ${display.variable} ${body.variable}`}>
+    <html lang="en" className={`scroll-smooth ${display.variable} ${body.variable}`} style={{ ["--bar-h" as string]: hasBar ? "36px" : "0px" }}>
       <body className="antialiased bg-dlv-ivory text-dlv-ink font-body selection:bg-dlv-champagne/30">
+          <SiteProvider value={{ ...site, builtAt }}>
           <CatalogProvider products={products}>
           <BagProvider>
             <StoreChrome><SiteHeader /></StoreChrome>
@@ -50,6 +56,7 @@ export default async function RootLayout({
             <StoreChrome><StoreFooter /><Loupe /></StoreChrome>
           </BagProvider>
           </CatalogProvider>
+          </SiteProvider>
           <Analytics />
           <SpeedInsights />
       </body>

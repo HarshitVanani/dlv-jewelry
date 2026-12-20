@@ -32,7 +32,7 @@ owner manages it all from an admin panel, including importing a whole stock list
 
 Also: a custom ring builder with a live 3D preview, a scroll-driven “anatomy of a solitaire” film, true-to-size carat
 comparison, a lab-grown vs mined slider, a gift finder, an engraving preview, a bag that prices itself from the gold rate,
-and WhatsApp ordering.
+WhatsApp ordering, and enquiry forms on every piece, the bag, the ring builder and a callback section.
 
 ### For the shop owner (admin panel)
 
@@ -42,6 +42,11 @@ and WhatsApp ordering.
 | ![Products](docs/screenshots/admin-products.webp) | **Products.** Search, show or hide, edit, reorder photos, add photos in other metal colours, and download an Excel **backup** that can be imported back. |
 | ![Try-on picture](docs/screenshots/admin-tryon-picture.webp) | **Try-on picture.** The site cuts the piece out of its photo automatically and shows the owner what customers will wear, or takes a transparent PNG. |
 | ![Gold rate](docs/screenshots/admin-rates.webp) | **Gold rate.** Type today’s rate, or follow the market rate plus a store premium. Every price on the site follows. |
+| ![Enquiries](docs/screenshots/admin-enquiries.webp) | **Enquiries inbox.** Customers ask about a piece, send their bag or a custom ring design, or request a callback. Each lands here with what they were looking at, one-tap WhatsApp/call replies, a status (new, contacted, closed), private notes and an Excel export. |
+| ![Banners](docs/screenshots/admin-banners.webp) | **Banners & offers.** A message bar on every page and offer cards on the home page, with start and end times in India time so they switch on and off by themselves. |
+
+Also in the panel: **Reviews** (real customer reviews only: the owner confirms each one was agreed to, and placeholders
+show until the first is added) and **Settings** (WhatsApp number, phone, email, address, hours and links used across the site).
 
 <img src="docs/screenshots/mobile.webp" alt="The shop on a phone" width="560">
 
@@ -87,9 +92,10 @@ flowchart LR
 | Authorisation | Every admin page, server action and API checks the session; the **read-only demo** role is refused on the server for every change |
 | Input validation | Shared checker for the form and imports; all SQL is parameterised |
 | Database transactions | Imports and undo run in one transaction |
-| Rate limiting | 5 wrong passwords per IP per 15 minutes, stored in Postgres |
+| Rate limiting | 5 wrong passwords per IP per 15 minutes; 5 enquiries per visitor per hour plus a bot trap; stored in Postgres |
 | Error handling | Friendly 404, error and global-error pages; admin actions return clear messages |
-| Automated tests | **28 unit tests** (Vitest) + **14 end-to-end tests** (Playwright: storefront, admin, security; storefront also on a phone viewport) |
+| Automated tests | **42 unit tests** (Vitest) + **20 end-to-end tests** (Playwright: storefront, admin, content and enquiries, security; storefront also on a phone viewport) |
+| Privacy | Visitors’ IPs are never stored (only a keyed hash for rate limiting); the public demo masks every customer name, number and message; closed enquiries are deleted after a year |
 | Secret management | Environment variables only (`.env.example`); nothing secret in the repo |
 | Dependency scanning | `npm audit` fails CI on high/critical; Dependabot weekly; **0 known vulnerabilities** |
 | Database migrations | Versioned, run once each inside a transaction, guarded by an advisory lock (`lib/server/migrations.ts`) |

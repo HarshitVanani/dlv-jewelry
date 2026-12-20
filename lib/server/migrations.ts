@@ -65,6 +65,55 @@ CREATE TABLE IF NOT EXISTS admin_log (
 );
 CREATE INDEX IF NOT EXISTS login_attempts_ip_at ON login_attempts (ip, at);`,
   },
+  {
+    id: 3,
+    name: 'banners, reviews, enquiries',
+    sql: `CREATE TABLE IF NOT EXISTS banners (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL DEFAULT 'bar',
+  title text NOT NULL,
+  body text NOT NULL DEFAULT '',
+  cta_label text NOT NULL DEFAULT '',
+  cta_href text NOT NULL DEFAULT '',
+  starts_at timestamptz,
+  ends_at timestamptz,
+  active boolean NOT NULL DEFAULT true,
+  sort int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  id bigserial PRIMARY KEY,
+  name text NOT NULL,
+  city text NOT NULL DEFAULT '',
+  rating int NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  text text NOT NULL,
+  piece text NOT NULL DEFAULT '',
+  reviewed_on text NOT NULL,
+  source text NOT NULL DEFAULT 'Google',
+  visible boolean NOT NULL DEFAULT true,
+  sort int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS enquiries (
+  id bigserial PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  source text NOT NULL,
+  name text NOT NULL,
+  phone text NOT NULL,
+  email text NOT NULL DEFAULT '',
+  message text NOT NULL DEFAULT '',
+  product_id text NOT NULL DEFAULT '',
+  details text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'new',
+  note text NOT NULL DEFAULT '',
+  ip_hash text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS enquiries_status_at ON enquiries (status, at DESC);
+CREATE INDEX IF NOT EXISTS enquiries_ip_at ON enquiries (ip_hash, at);`,
+  },
 ];
 
 export async function migrate(pool: Pool) {

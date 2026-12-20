@@ -69,7 +69,7 @@ export default function HeroSection() {
       {/* legibility veil: left on desktop, bottom on phones */}
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(244,236,224,0.92)_0%,rgba(244,236,224,0.55)_32%,rgba(244,236,224,0)_58%)] max-lg:bg-[linear-gradient(0deg,rgba(244,236,224,0.97)_0%,rgba(244,236,224,0.8)_34%,rgba(244,236,224,0)_62%)]" />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] items-end lg:items-center px-6 sm:px-10 lg:px-16 pb-14 lg:pb-0 pt-20">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] items-end lg:items-center px-6 sm:px-10 lg:px-16 pb-14 lg:pb-0 pt-[calc(5rem+var(--bar-h,0px))]">
         <div className="max-w-xl">
           <motion.p
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.8 }}

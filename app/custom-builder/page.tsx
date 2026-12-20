@@ -10,7 +10,8 @@ import PriceBreakdown from '@/components/store/PriceBreakdown';
 import DropHint from '@/components/store/DropHint';
 import { formatINR, METAL_LABEL, type Metal, type Shape } from '@/lib/catalog';
 import { BANDS, CARAT_MAX, CARAT_MIN, CLARITIES, DEFAULT_SPEC, ENGRAVING_MAX, SHAPES, customPrice, decodeSpec, encodeSpec, specToProduct, type CustomSpec } from '@/lib/custom';
-import { whatsappLink } from '@/lib/site';
+import { useWhatsApp } from '@/lib/site-context';
+import EnquiryForm from '@/components/store/EnquiryForm';
 import type { ConfiguratorStage } from '@/lib/three/ConfiguratorStage';
 
 const STEPS = ['Shape', 'Carat & clarity', 'Band & metal', 'Review'];
@@ -91,6 +92,8 @@ function RingPreview({ spec, onZoom }: { spec: CustomSpec; onZoom: (z: boolean) 
 
 export default function CustomBuilderPage() {
   const rates = useRates(); // re-render when live gold rates arrive
+  const whatsappLink = useWhatsApp();
+  const [asking, setAsking] = useState(false);
   const [step, setStep] = useState(0);
   const [spec, setSpec] = useState<CustomSpec>(DEFAULT_SPEC);
   const set = <K extends keyof CustomSpec>(k: K, v: CustomSpec[K]) => setSpec((s) => ({ ...s, [k]: v }));
@@ -106,8 +109,7 @@ export default function CustomBuilderPage() {
   const shapeName = SHAPES.find((s) => s.id === spec.shape)!.name;
   const band = BANDS.find((b) => b.id === spec.band)!;
 
-  const request = () => {
-    const text = [
+  const designLines = () => [
       'Hello DLV, I designed this ring on your website and would like a quote:',
       `• Shape: ${shapeName}`,
       `• Centre stone: ${spec.carat.toFixed(2)} ct lab-grown, ${spec.clarity}`,
@@ -117,15 +119,15 @@ export default function CustomBuilderPage() {
       ...(spec.engraving ? [`• Engraving inside: "${spec.engraving}"`] : []),
       `• Estimated price on the site: ${formatINR(price)}`,
       `• Design link: ${window.location.origin}/custom-builder?d=${code}`,
-    ].join('\n');
-    window.open(whatsappLink(text), '_blank', 'noopener');
-  };
+  ];
+  const requestText = () => designLines().join('\n');
+  const request = () => window.open(whatsappLink(requestText()), '_blank', 'noopener');
 
   const chip = (active: boolean) =>
     `border transition text-left ${active ? 'border-dlv-gold bg-white shadow-[0_0_0_1px_rgba(168,130,63,0.6)]' : 'border-black/10 bg-white/50 hover:border-black/25'}`;
 
   return (
-    <main className="bg-dlv-ivory text-dlv-ink min-h-screen pt-24 pb-16 lg:pb-20">
+    <main className="bg-dlv-ivory text-dlv-ink min-h-screen pt-[calc(6rem+var(--bar-h,0px))] pb-16 lg:pb-20">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-8">
         <header className="text-center py-6 lg:py-10">
           <p className="font-body text-[11px] tracking-[0.42em] uppercase text-dlv-gold">The bespoke atelier</p>
@@ -280,6 +282,14 @@ export default function CustomBuilderPage() {
                       <Check className="h-4 w-4" /> Request this design
                     </button>
                     <p className="font-body text-xs text-dlv-muted mt-3 text-center">Opens WhatsApp with your design filled in. We confirm the final price and delivery date before anything is charged.</p>
+                    {!asking ? (
+                      <button type="button" onClick={() => setAsking(true)} className="mt-3 w-full h-11 border border-dlv-ink/20 font-body text-[12px] tracking-[0.16em] uppercase hover:border-dlv-ink transition">
+                        Or send it as an enquiry
+                      </button>
+                    ) : (
+                      <EnquiryForm className="mt-4" source="builder" details={designLines().slice(1).join('\n')} whatsappText={requestText()}
+                        messageLabel="Anything else about the ring?" messagePlaceholder="Occasion, deadline, budget…" submitLabel="Send my design" />
+                    )}
                     <div className="mt-5 grid grid-cols-2 gap-2">
                       <Link href={`/try-on?d=${code}`} className="inline-flex h-12 items-center justify-center gap-2 border border-dlv-ink/20 font-body text-[13px] tracking-[0.16em] uppercase hover:border-dlv-ink transition">
                         <Camera className="h-4 w-4" /> Try it on

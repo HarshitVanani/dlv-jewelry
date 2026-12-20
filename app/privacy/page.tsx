@@ -4,7 +4,7 @@ export const metadata = { title: 'Privacy | DLV Jewellery', description: 'What t
 
 export default function Privacy() {
   return (
-    <main className="bg-dlv-ivory px-6 pt-32 pb-20">
+    <main className="bg-dlv-ivory px-6 pt-[calc(8rem+var(--bar-h,0px))] pb-20">
       <article className="mx-auto max-w-2xl font-body text-[15px] leading-relaxed text-dlv-ink/85">
         <p className="text-[11px] tracking-[0.4em] uppercase text-dlv-gold">Privacy</p>
         <h1 className="mt-3 font-display text-5xl font-light text-dlv-ink">Your privacy</h1>
@@ -21,6 +21,13 @@ export default function Privacy() {
         <p className="mt-3">
           Your bag is kept in your own browser. Nothing is sent until you press a WhatsApp button, which opens WhatsApp with a
           ready message; what you send there is handled by WhatsApp.
+        </p>
+        <h2 className="mt-10 font-display text-3xl">Enquiry forms</h2>
+        <p className="mt-3">
+          If you send an enquiry or ask for a callback, we keep what you typed (name, phone, optional email and message) and
+          the piece or design you asked about, only to reply to you. Your network address is not stored: only a one-way code
+          made from it, to stop the same visitor sending too many messages in an hour. Closed enquiries are deleted after a
+          year. To have yours removed sooner, ask us on WhatsApp.
         </p>
         <h2 className="mt-10 font-display text-3xl">Analytics</h2>
         <p className="mt-3">

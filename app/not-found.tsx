@@ -4,7 +4,7 @@ export const metadata = { title: 'Page not found | DLV Jewellery' };
 
 export default function NotFound() {
   return (
-    <main className="min-h-[70vh] grid place-items-center bg-dlv-ivory px-6 pt-28 pb-16 text-center">
+    <main className="min-h-[70vh] grid place-items-center bg-dlv-ivory px-6 pt-[calc(7rem+var(--bar-h,0px))] pb-16 text-center">
       <div>
         <p className="font-body text-[11px] tracking-[0.4em] uppercase text-dlv-gold">404</p>
         <h1 className="mt-3 font-display text-5xl font-light">This page isn’t in the showcase</h1>

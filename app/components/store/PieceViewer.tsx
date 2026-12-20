@@ -10,6 +10,7 @@ import PriceBreakdown from './PriceBreakdown';
 import ProductPhoto from './ProductPhoto';
 import { metalView } from '@/lib/photo/recolour';
 import DropHint from './DropHint';
+import EnquiryForm from './EnquiryForm';
 import { useBag } from './BagContext';
 import { formatINR, METAL_LABEL, priceOf, type Metal, type Product } from '@/lib/catalog';
 
@@ -23,6 +24,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
   const [size, setSize] = useState('12');
   const [added, setAdded] = useState(false);
   const [view, setView] = useState<'photo' | '3d'>('photo');
+  const [asking, setAsking] = useState(false);
   const { add } = useBag();
 
   // a different piece was opened: start from its own metal, its photo, nothing added yet
@@ -32,6 +34,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
     setMetal(product.metal);
     setAdded(false);
     setView('photo');
+    setAsking(false);
   }
 
   useEffect(() => {
@@ -137,6 +140,16 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
                   <Camera className="h-4 w-4" /> Try it on
                 </Link>
                 <DropHint name={product.name} path={`/try-on?p=${product.id}`} className="mt-2 w-full" />
+                {!asking ? (
+                  <button type="button" onClick={() => setAsking(true)} className="mt-2 w-full h-11 font-body text-[12px] tracking-[0.16em] uppercase text-dlv-ink/75 underline-offset-4 hover:underline">
+                    Ask about this piece
+                  </button>
+                ) : (
+                  <EnquiryForm className="mt-5 border-t border-black/10 pt-5" source="piece" productId={product.id}
+                    details={`${product.name} (${product.id}), ${product.karat}KT ${METAL_LABEL[metal]}${product.kind === 'ring' ? `, ring size ${size}` : ''} · ${formatINR(priceOf(product))}`}
+                    whatsappText={`Hello DLV, I have a question about the ${product.name} (${product.id}).`}
+                    messageLabel="Your question" messagePlaceholder="Delivery time, resizing, a different metal…" />
+                )}
                 {(!product.images?.length || view === '3d') && <p className="mt-3 font-body text-xs text-dlv-muted text-center">Tap the box to close or open it · drag the piece to turn it</p>}
               </div>
             </div>
