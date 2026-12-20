@@ -96,14 +96,14 @@ export default function Showcase() {
                               data-loupe
                               onClick={(e) => { if ((e.currentTarget as HTMLElement).dataset.held) return; setViewing(p); }}
                               className="relative aspect-square w-full"
-                              aria-label={`View ${p.name} in 3D`}
+                              aria-label={`View ${p.name}`}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={renderSrc(p)} alt={p.name} loading="lazy" draggable={false} className="piece absolute inset-0 h-full w-full object-contain" />
+                              <img src={renderSrc(p)} alt={p.name} loading="lazy" draggable={false} className={`piece absolute inset-0 h-full w-full ${p.images?.length ? 'object-cover rounded-[10px]' : 'object-contain'}`} />
                               {p.tag && <span className="absolute left-0 top-0 font-body text-[10px] tracking-[0.2em] uppercase bg-white/80 px-2 py-1 rounded-sm">{p.tag}</span>}
                             </button>
                             <h3 className="font-display text-[21px] leading-tight mt-2">{p.name}</h3>
-                            <p className="font-body text-xs text-dlv-muted mt-1">{p.karat}KT · {p.stoneCarat.toFixed(2)} ct lab-grown</p>
+                            <p className="font-body text-xs text-dlv-muted mt-1">{p.karat}KT · {p.stoneCarat > 0 ? `${p.stoneCarat.toFixed(2)} ct lab-grown` : 'plain gold'}</p>
                             <div className="mt-auto pt-3 flex items-center justify-between gap-2">
                               <span className="font-body font-medium">{formatINR(priceOf(p))}</span>
                               <button

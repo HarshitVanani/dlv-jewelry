@@ -16,7 +16,7 @@ export default function PriceBreakdown({ product, dark = false, defaultOpen = fa
   const rows: [string, string, number][] = [
     ['Gold', `${b.weight} g of ${b.karat}KT at ${formatINR(b.ratePerGram)}/g`, b.gold],
     ['Making charges', `${formatINR(b.makingPerGram)}/g`, b.making],
-    [b.stoneCount > 1 ? 'Diamonds' : 'Diamond', `${b.stoneCount} lab-grown · ${b.stoneCarat} ct total`, b.stones],
+    ...(b.stoneCarat > 0 || b.stones > 0 ? [[b.stoneCount > 1 ? 'Diamonds' : 'Diamond', `${b.stoneCount} lab-grown · ${b.stoneCarat} ct total`, b.stones] as [string, string, number]] : []),
     ['GST', `${Math.round(b.gstRate * 100)}% on the total`, b.gst],
   ];
   return (

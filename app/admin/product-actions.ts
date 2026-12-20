@@ -3,7 +3,9 @@
 import { updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/server/auth';
-import { query } from '@/lib/server/db';
+import { query, withTransaction } from '@/lib/server/db';
+import { SEED_INSERT } from '@/lib/server/product-sql';
+import { PRODUCTS } from '@/lib/catalog';
 import { getProduct, productParams, UPSERT } from '@/lib/server/catalog';
 import { checkProduct, type Raw } from '@/lib/admin/product-input';
 import type { FormState } from './actions';
@@ -62,4 +64,33 @@ export async function deleteProduct(id: string) {
   await query('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['product:delete', JSON.stringify(p)]);
   updateTag('catalog');
   redirect('/admin/products?deleted=1');
+}
+
+const SAMPLE_IDS = PRODUCTS.map((p) => p.id);
+
+/** Delete the built-in sample pieces from the shop (they can be brought back). */
+export async function removeSamples() {
+  await requireAdmin();
+  const gone = await withTransaction(async (q) => {
+    const del = await q<{ id: string }>('DELETE FROM products WHERE id = ANY($1::text[]) RETURNING id', [SAMPLE_IDS]);
+    await q(`INSERT INTO settings (key, value) VALUES ('samples_removed', 'true'::jsonb)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
+    await q('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['samples:remove', JSON.stringify(del.map((r) => r.id))]);
+    return del.length;
+  });
+  updateTag('catalog');
+  redirect(`/admin/products?samples=removed-${gone}`);
+}
+
+/** Put the built-in sample pieces back, after the imported ones. */
+export async function restoreSamples() {
+  await requireAdmin();
+  await withTransaction(async (q) => {
+    let i = 0;
+    for (const s of PRODUCTS) await q(SEED_INSERT, productParams({ ...s, render: true }, { sort: 1000 + i++ * 10 }));
+    await q(`DELETE FROM settings WHERE key = 'samples_removed'`);
+    await q('INSERT INTO admin_log (action, detail) VALUES ($1, $2::jsonb)', ['samples:restore', '[]']);
+  });
+  updateTag('catalog');
+  redirect('/admin/products?samples=restored');
 }

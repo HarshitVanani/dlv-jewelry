@@ -3,12 +3,18 @@ import { Check, FileSpreadsheet, Plus } from 'lucide-react';
 import { getAllProducts } from '@/lib/server/catalog';
 import { getStoreRates } from '@/lib/server/rates';
 import ProductList from './ProductList';
+import SampleControl from './SampleControl';
+import { PRODUCTS } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; imported?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; imported?: string; samples?: string }> }) {
   const [products, rates, sp] = await Promise.all([getAllProducts(), getStoreRates().catch(() => null), searchParams]);
-  const notice = sp.saved ? `Saved ${sp.saved}. The website shows it within a minute.` : sp.deleted ? 'Product deleted.' : sp.imported ? `Imported ${sp.imported} products.` : null;
+  const notice = sp.saved ? `Saved ${sp.saved}. The website shows it within a minute.` : sp.deleted ? 'Product deleted.' : sp.imported ? `Imported ${sp.imported} products.`
+    : sp.samples === 'restored' ? 'The 16 sample pieces are back on the website.'
+    : sp.samples?.startsWith('removed-') ? `Removed ${sp.samples.slice(8)} sample pieces. Your own products stay as they are.` : null;
+  const sampleIds = new Set(PRODUCTS.map((p) => p.id));
+  const samplesLeft = products.filter((p) => sampleIds.has(p.id)).length;
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -27,6 +33,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
       {notice && <p role="status" className="mt-5 flex items-center gap-2 rounded-xl bg-[#e7f0e3] px-4 py-3 text-sm text-[#2f5a28]"><Check className="h-4 w-4" /> {notice}</p>}
+      <SampleControl left={samplesLeft} others={products.length - samplesLeft} />
       <ProductList products={products} gold24={rates?.gold24 ?? null} />
     </div>
   );

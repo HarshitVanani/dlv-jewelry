@@ -20,12 +20,16 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
   const [metal, setMetal] = useState<Metal>('yellow');
   const [size, setSize] = useState('12');
   const [added, setAdded] = useState(false);
+  const [view, setView] = useState<'photo' | '3d'>('photo');
+  const [shot, setShot] = useState(0);
   const { add } = useBag();
 
   useEffect(() => {
     if (!product) return;
     setMetal(product.metal);
     setAdded(false);
+    setView('photo');
+    setShot(0);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -49,14 +53,51 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
             <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 h-11 w-11 grid place-items-center rounded-full bg-white/80 backdrop-blur border border-black/5">
               <X className="h-5 w-5" />
             </button>
-            <RingBoxCanvas key={product.id} product={product} metal={metal} className="h-[52svh] sm:h-[min(78vh,720px)] w-full bg-[#ece2d3]" />
+            {(() => {
+              const photos = product.images ?? [];
+              const can3d = !photos.length || product.stoneCarat > 0;
+              const box = 'h-[52svh] sm:h-[min(78vh,720px)] w-full bg-[#ece2d3]';
+              return (
+                <div className="relative">
+                  {photos.length && view === 'photo' ? (
+                    <div className={`${box} relative`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photos[Math.min(shot, photos.length - 1)]} alt={product.name} className="absolute inset-0 h-full w-full object-cover" />
+                      {photos.length > 1 && (
+                        <div className="absolute bottom-4 left-4 flex gap-2">
+                          {photos.map((src, i) => (
+                            <button key={src} type="button" onClick={() => setShot(i)} aria-label={`Photo ${i + 1}`}
+                              className={`h-14 w-14 overflow-hidden rounded-lg border-2 ${i === shot ? 'border-dlv-gold' : 'border-white/70'}`}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={src} alt="" className="h-full w-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <RingBoxCanvas key={product.id} product={product} metal={metal} className={box} />
+                  )}
+                  {photos.length > 0 && can3d && (
+                    <div className="absolute top-4 left-4 flex rounded-full bg-white/85 p-1 font-body text-[11px] tracking-[0.2em] uppercase shadow">
+                      {(['photo', '3d'] as const).map((v) => (
+                        <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                          className={`rounded-full px-3 py-1.5 ${view === v ? 'bg-dlv-ink text-dlv-ivory' : 'text-dlv-ink'}`}>
+                          {v === 'photo' ? 'Photo' : '3D view'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="p-6 sm:p-10 flex flex-col">
               <p className="font-body text-[11px] tracking-[0.38em] uppercase text-dlv-gold">{product.tag ?? product.category}</p>
               <h3 className="font-display text-[40px] sm:text-[46px] font-light leading-[1.02] mt-3">{product.name}</h3>
               <p className="font-body mt-4 text-dlv-muted leading-relaxed">{product.description}</p>
               <dl className="mt-6 grid grid-cols-2 gap-y-3 font-body text-sm border-y border-black/10 py-5">
                 <dt className="text-dlv-muted">Gold</dt><dd>{product.karat}KT · {product.goldWeight} g</dd>
-                <dt className="text-dlv-muted">Lab-grown diamonds</dt><dd>{product.stoneCount} · {product.stoneCarat.toFixed(2)} ct</dd>
+                {product.stoneCarat > 0 && (<><dt className="text-dlv-muted">Lab-grown diamonds</dt><dd>{product.stoneCount} · {product.stoneCarat.toFixed(2)} ct</dd></>)}
                 <dt className="text-dlv-muted">Style number</dt><dd className="uppercase">{product.id}</dd>
               </dl>
 
@@ -95,7 +136,7 @@ export default function PieceViewer({ product, onClose }: { product: Product | n
                   <Camera className="h-4 w-4" /> Try it on
                 </Link>
                 <DropHint name={product.name} path={`/try-on?p=${product.id}`} className="mt-2 w-full" />
-                <p className="mt-3 font-body text-xs text-dlv-muted text-center">Tap the box to close or open it · drag the piece to turn it</p>
+                {(!product.images?.length || view === '3d') && <p className="mt-3 font-body text-xs text-dlv-muted text-center">Tap the box to close or open it · drag the piece to turn it</p>}
               </div>
             </div>
           </motion.div>

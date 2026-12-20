@@ -79,7 +79,8 @@ async function ensureSchema() {
       await p.query(SCHEMA);
       const { rows } = await p.query<{ n: string }>('SELECT count(*)::text AS n FROM products');
       // first run: fill the empty products table with the built-in samples
-      if (rows[0]?.n === '0') {
+      const off = await p.query(`SELECT 1 FROM settings WHERE key = 'samples_removed'`);
+      if (rows[0]?.n === '0' && !off.rowCount) {
         let i = 0;
         for (const s of PRODUCTS) await p.query(SEED_INSERT, productParams({ ...s, render: true }, { sort: i++ * 10 }));
       }
